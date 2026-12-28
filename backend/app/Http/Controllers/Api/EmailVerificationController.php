@@ -34,7 +34,7 @@ class EmailVerificationController extends Controller
      */
     public function verify(Request $request, $id, $hash)
     {
-        $frontendUrl = config('app.frontend_url', 'https://demo1-ecommerce.radiantcode.web.id');
+        $frontendUrl = config('app.frontend_url', 'https://tokogrosirmainan.com');
         $user = User::find($id);
 
         if (!$user) {

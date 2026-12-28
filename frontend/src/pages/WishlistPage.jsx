@@ -35,7 +35,7 @@ const WishlistPage = () => {
           </p>
           <Link
             to="/products"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-all shadow-md active:scale-95"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-[#1D4ED8] text-white rounded-xl text-xs font-bold hover:bg-[#1E40AF] transition-all shadow-sm active:scale-95"
           >
             <span>{t('wish_explore_btn')}</span>
             <ArrowRight size={14} />

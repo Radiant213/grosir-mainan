@@ -88,7 +88,7 @@ export default function CmsPopupModal() {
 
         {/* Content Body */}
         <div className="p-6 sm:p-8 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-4 border border-emerald-100">
+          <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center mx-auto mb-4 border border-blue-100">
             <Sparkles className="w-6 h-6" />
           </div>
 
@@ -108,7 +108,7 @@ export default function CmsPopupModal() {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={handleClose}
-                  className="w-full py-3.5 px-6 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-all shadow-md shadow-slate-900/10"
+                  className="w-full py-3.5 px-6 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-all shadow-sm"
                 >
                   <span>{activePopup.cta_text || 'Lihat Promo'}</span>
                   <ArrowRight className="w-4 h-4" />
@@ -117,7 +117,7 @@ export default function CmsPopupModal() {
                 <Link
                   to={activePopup.cta_link}
                   onClick={handleClose}
-                  className="w-full py-3.5 px-6 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-all shadow-md shadow-slate-900/10"
+                  className="w-full py-3.5 px-6 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-all shadow-sm"
                 >
                   <span>{activePopup.cta_text || 'Lihat Promo'}</span>
                   <ArrowRight className="w-4 h-4" />

@@ -1,17 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Lock, Mail, UserCheck, ArrowRight } from 'lucide-react';
+import { Lock, Mail, ArrowRight } from 'lucide-react';
 import { useAuth } from '@shared/context/AuthContext';
+import { useCms } from '@shared/context/CmsContext';
 import { useLanguage } from '@shared/context/LanguageContext';
 import authApi from '@shared/api/auth';
+import BrandLogoMark from '../components/BrandLogoMark';
 import GoogleLoginButton from '../components/GoogleLoginButton';
 
 const LoginPage = () => {
   const { t } = useLanguage();
+  const { settings } = useCms();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { login } = useAuth();
 
+  const siteName = settings?.site_name || 'Toko Grosir Mainan';
   const redirect = searchParams.get('redirect') || '/';
 
   const [email, setEmail] = useState('');
@@ -37,7 +41,7 @@ const LoginPage = () => {
       localStorage.setItem('auth_token', token);
       window.location.href = redirect;
     }
-  }, [searchParams]);
+  }, [searchParams, redirect]);
 
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
@@ -46,8 +50,7 @@ const LoginPage = () => {
 
     try {
       const res = await login({ email, password });
-      
-      // If admin, redirect with SSO directly to the unified /admin panel
+
       if (res?.user?.role === 'admin') {
         try {
           const ssoRes = await authApi.getPanelLink('admin');
@@ -70,59 +73,39 @@ const LoginPage = () => {
     }
   };
 
-  const fillDemoAccount = (demoEmail, demoPass) => {
-    setEmail(demoEmail);
-    setPassword(demoPass);
-  };
-
   return (
     <div className="min-h-[75vh] flex items-center justify-center px-4 sm:px-6 lg:px-8 py-12">
-      <div className="max-w-md w-full space-y-6 bg-white border border-slate-200 rounded-3xl p-8 shadow-xs text-left">
-        {/* Header */}
-        <div className="text-center">
-          <div className="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center font-extrabold text-xl mx-auto mb-3 shadow-md">
-            R
-          </div>
-          <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">{t('auth_login_title')}</h2>
-          <p className="text-xs text-slate-500 mt-1">
-            {t('auth_login_desc')}
+      <div className="max-w-md w-full space-y-6 bg-white border border-outline-variant rounded-2xl p-8 shadow-sm text-left">
+        {/* Header Brand */}
+        <div className="text-center space-y-2">
+          <Link to="/" className="inline-flex items-center justify-center gap-2.5 mx-auto">
+            {settings?.site_logo ? (
+              <img src={settings.site_logo} alt={siteName} className="h-9 w-auto object-contain" />
+            ) : (
+              <BrandLogoMark className="w-9 h-9 shrink-0" />
+            )}
+            <span className="text-lg font-extrabold text-deep-navy tracking-tight whitespace-nowrap">
+              {siteName}
+            </span>
+          </Link>
+          <h1 className="text-2xl font-extrabold text-deep-navy tracking-tight pt-1">
+            {t('auth_login_title')}
+          </h1>
+          <p className="text-xs text-on-surface-variant">
+            Masuk ke akun {siteName} Anda untuk melanjutkan transaksi.
           </p>
         </div>
 
-        {/* Google OAuth Login Button */}
-        <div className="space-y-4 pt-2">
+        {/* Google OAuth Button */}
+        <div className="space-y-4">
           <GoogleLoginButton onError={(msg) => setErrorMessage(msg)} />
 
-          <div className="relative flex items-center justify-center">
-            <div className="border-t border-slate-200 w-full" />
-            <span className="bg-white px-3 text-[11px] font-bold text-slate-400 uppercase tracking-wider relative z-10 whitespace-nowrap">
+          <div className="flex items-center gap-3">
+            <div className="flex-1 h-px bg-slate-200" />
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">
               {t('auth_or_divider')}
             </span>
-          </div>
-        </div>
-
-        {/* Demo Fast Login Buttons */}
-        <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 space-y-2">
-          <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block text-center">
-            {t('auth_demo_title')}
-          </span>
-          <div className="grid grid-cols-2 gap-1.5">
-            <button
-              type="button"
-              onClick={() => fillDemoAccount('budi@example.com', 'password')}
-              className="px-2 py-2 bg-white border border-slate-200 hover:border-slate-400 rounded-xl text-[11px] font-bold text-slate-800 text-center transition-colors shadow-2xs cursor-pointer truncate"
-              title="Customer: budi@example.com / password"
-            >
-              Customer
-            </button>
-            <button
-              type="button"
-              onClick={() => fillDemoAccount('admin@tokogrosirmainan.com', 'password')}
-              className="px-2 py-2 bg-slate-900 text-white border border-slate-900 hover:bg-slate-800 rounded-xl text-[11px] font-bold text-center transition-colors shadow-2xs cursor-pointer truncate"
-              title="Demo Admin: admin@tokogrosirmainan.com"
-            >
-              Admin
-            </button>
+            <div className="flex-1 h-px bg-slate-200" />
           </div>
         </div>
 
@@ -133,44 +116,50 @@ const LoginPage = () => {
         )}
 
         {errorMessage && (
-          <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl">
+          <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl font-medium">
             {errorMessage}
           </div>
         )}
 
         {/* Form */}
         <form onSubmit={handleLoginSubmit} className="space-y-4">
-
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">{t('auth_email')}</label>
+            <label className="block text-xs font-semibold text-deep-navy mb-1.5">
+              {t('auth_email')}
+            </label>
             <div className="relative">
-              <Mail className="absolute left-3 top-2.5 text-slate-400" size={16} />
+              <Mail className="absolute left-3 top-2.5 text-outline" size={16} />
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="nama@email.com"
-                className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:outline-none focus:border-slate-900"
+                className="w-full pl-9 pr-3 py-2.5 bg-surface-low border border-outline-variant rounded-xl text-sm text-deep-navy placeholder:text-outline focus:bg-white focus:outline-none focus:border-cobalt-blue focus:ring-2 focus:ring-cobalt-soft transition-colors"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">{t('auth_password')}</label>
+            <label className="block text-xs font-semibold text-deep-navy mb-1.5">
+              {t('auth_password')}
+            </label>
             <div className="relative">
-              <Lock className="absolute left-3 top-2.5 text-slate-400" size={16} />
+              <Lock className="absolute left-3 top-2.5 text-outline" size={16} />
               <input
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:outline-none focus:border-slate-900"
+                className="w-full pl-9 pr-3 py-2.5 bg-surface-low border border-outline-variant rounded-xl text-sm text-deep-navy placeholder:text-outline focus:bg-white focus:outline-none focus:border-cobalt-blue focus:ring-2 focus:ring-cobalt-soft transition-colors"
               />
             </div>
-            <div className="flex justify-end mt-1">
-              <Link to="/forgot-password" className="text-[11px] font-semibold text-slate-500 hover:text-slate-900 transition-colors">
+            <div className="flex justify-end mt-1.5">
+              <Link
+                to="/forgot-password"
+                className="text-xs font-semibold text-cobalt-blue hover:text-cobalt-dark hover:underline transition-colors"
+              >
                 Lupa Kata Sandi?
               </Link>
             </div>
@@ -179,16 +168,19 @@ const LoginPage = () => {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-3 px-4 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 text-white font-semibold text-xs rounded-lg flex items-center justify-center gap-2 shadow-sm transition-colors mt-2"
+            className="w-full py-3 px-4 bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:bg-slate-400 text-white font-semibold text-sm rounded-xl flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
           >
-            <span>{isLoading ? 'Processing...' : t('auth_login_btn')}</span>
-            <ArrowRight size={14} />
+            <span>{isLoading ? 'Memproses...' : t('auth_login_btn')}</span>
+            <ArrowRight size={15} />
           </button>
         </form>
 
-        <div className="text-center text-xs text-slate-500 pt-2">
+        <div className="text-center text-xs text-on-surface-variant pt-1">
           {t('auth_no_account')}{' '}
-          <Link to="/register" className="font-semibold text-slate-900 underline hover:text-emerald-800">
+          <Link
+            to="/register"
+            className="font-semibold text-cobalt-blue hover:text-cobalt-dark underline transition-colors"
+          >
             {t('auth_register_link')}
           </Link>
         </div>

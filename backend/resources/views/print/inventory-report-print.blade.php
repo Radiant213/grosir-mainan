@@ -1,9 +1,14 @@
 <!DOCTYPE html>
 <html lang="id">
+@php
+    $printStoreName = \Illuminate\Support\Facades\Schema::hasTable('cms_settings')
+        ? (\App\Models\Cms\CmsSetting::where('key', 'site_name')->value('value') ?: 'Toko Grosir Mainan')
+        : 'Toko Grosir Mainan';
+@endphp
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Laporan Stok & Inventaris - RadiantCode</title>
+    <title>Laporan Stok & Inventaris - {{ $printStoreName }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -13,9 +18,9 @@
         .report-card { max-width: 980px; margin: 0 auto; background: #fff; border-radius: 14px; padding: 36px; border: 1px solid #e2e8f0; }
         .header-actions { max-width: 980px; margin: 0 auto 16px auto; display: flex; justify-content: space-between; }
         .btn { padding: 9px 16px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; border: none; text-decoration: none; }
-        .btn-print { background: #4f46e5; color: #fff; }
+        .btn-print { background: #1d4ed8; color: #fff; }
         .btn-close { background: #e2e8f0; color: #334155; }
-        .report-header { display: flex; justify-content: space-between; border-bottom: 2px solid #0f172a; padding-bottom: 18px; margin-bottom: 24px; }
+        .report-header { display: flex; justify-content: space-between; border-bottom: 2px solid #1d4ed8; padding-bottom: 18px; margin-bottom: 24px; }
         .title { font-size: 20px; font-weight: 800; color: #0f172a; }
         .sub { font-size: 12px; color: #64748b; margin-top: 4px; }
         .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
@@ -52,10 +57,10 @@
         <div class="report-header">
             <div>
                 <div class="title">LAPORAN STOK & INVENTARIS GUDANG</div>
-                <div class="sub">RadiantCode E-Commerce • Kategori: {{ $categoryName }}</div>
+                <div class="sub">{{ $printStoreName }} &bull; Kategori: {{ $categoryName }}</div>
             </div>
             <div style="text-align: right;">
-                <div style="font-weight: 700; color: #0f172a;">RADIANTCODE WAREHOUSE</div>
+                <div style="font-weight: 700; color: #0f172a;">{{ strtoupper($printStoreName) }}</div>
                 <div class="sub">Filter Status: {{ strtoupper(str_replace('_', ' ', $stockFilter)) }}</div>
                 <div class="sub">Dicetak: {{ now()->translatedFormat('d M Y, H:i') }} WIB</div>
             </div>

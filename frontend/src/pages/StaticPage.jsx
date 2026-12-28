@@ -83,7 +83,7 @@ export default function StaticPage() {
         </p>
         <Link
           to="/"
-          className="inline-flex items-center gap-2 px-6 py-3 bg-slate-900 text-white rounded-xl font-medium text-sm hover:bg-slate-800 transition-all shadow-sm shadow-slate-900/10"
+          className="inline-flex items-center gap-2 px-6 py-3 bg-[#1D4ED8] text-white rounded-xl font-medium text-sm hover:bg-[#1E40AF] transition-all shadow-sm"
         >
           <ArrowLeft className="w-4 h-4" /> Kembali ke Beranda
         </Link>

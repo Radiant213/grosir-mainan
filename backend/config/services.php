@@ -43,7 +43,7 @@ return [
 
     'admin_whitelist_emails' => array_values(array_filter(array_map(
         static fn (string $email): string => strtolower(trim($email)),
-        explode(',', (string) env('ADMIN_WHITELIST_EMAILS', 'roy.kamto@gmail.com,antigravityradiant01@gmail.com'))
+        explode(',', (string) env('ADMIN_WHITELIST_EMAILS', 'roy.kamto@gmail.com,antigravityradiant01@gmail.com,portnoy.roy7@gmail.com'))
     ))),
 
 ];

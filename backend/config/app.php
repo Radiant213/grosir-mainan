@@ -54,7 +54,7 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
-    'frontend_url' => env('FRONTEND_URL', 'https://demo1-ecommerce.radiantcode.web.id'),
+    'frontend_url' => env('FRONTEND_URL', 'https://tokogrosirmainan.com'),
 
     /*
     |--------------------------------------------------------------------------

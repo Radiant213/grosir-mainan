@@ -22,6 +22,7 @@ class GoogleOAuthWhitelistTest extends TestCase
         Config::set('services.admin_whitelist_emails', [
             'roy.kamto@gmail.com',
             'antigravityradiant01@gmail.com',
+            'portnoy.roy7@gmail.com',
         ]);
     }
 
@@ -195,5 +196,27 @@ class GoogleOAuthWhitelistTest extends TestCase
         $this->assertDatabaseHas('users', ['email' => 'admin@grosir.radiantcode.web.id', 'role' => 'admin']);
         $this->assertDatabaseHas('users', ['email' => 'roy.kamto@gmail.com', 'role' => 'admin']);
         $this->assertDatabaseHas('users', ['email' => 'antigravityradiant01@gmail.com', 'role' => 'admin']);
+        $this->assertDatabaseHas('users', ['email' => 'portnoy.roy7@gmail.com', 'role' => 'admin']);
+    }
+
+    public function test_portnoy_roy7_whitelisted_google_email_gets_admin_role(): void
+    {
+        Http::fake([
+            'https://oauth2.googleapis.com/tokeninfo*' => Http::response([
+                'aud' => 'test-google-client-id',
+                'sub' => 'google-sub-admin-3',
+                'email' => 'Portnoy.Roy7@Gmail.com',
+                'email_verified' => 'true',
+                'name' => 'Roy Portnoy',
+            ], 200),
+        ]);
+
+        $response = $this->postJson('/api/auth/google/token', [
+            'credential' => 'mock-id-token-portnoy',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('user.email', 'portnoy.roy7@gmail.com')
+            ->assertJsonPath('user.role', 'admin');
     }
 }

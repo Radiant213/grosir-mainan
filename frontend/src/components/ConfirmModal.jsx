@@ -91,7 +91,7 @@ export const ConfirmProvider = ({ children }) => {
           icon: <Info size={28} className="text-sky-500" />,
           bg: 'bg-sky-50 border-sky-200 text-sky-700',
           ring: 'ring-sky-500/20',
-          btnConfirm: 'bg-slate-900 hover:bg-slate-800 text-white shadow-slate-900/30',
+          btnConfirm: 'bg-[#1D4ED8] hover:bg-[#1E40AF] text-white shadow-blue-700/25',
         };
       case 'warning':
       default:

@@ -35,7 +35,7 @@ class EmailTemplateForm
                                 Textarea::make('header_text')
                                     ->label('Teks Header / Sambutan (ID)')
                                     ->rows(2)
-                                    ->placeholder('Terima kasih telah berbelanja di Radiant Studio!'),
+                                    ->placeholder('Terima kasih telah berbelanja di Toko Grosir Mainan!'),
 
                                 Textarea::make('body_content')
                                     ->label('Isi Pesan Utama Email (ID)')

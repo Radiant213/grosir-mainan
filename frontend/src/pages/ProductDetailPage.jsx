@@ -1057,7 +1057,7 @@ const ProductDetailPage = () => {
                     <div key={rev.id} className="bg-white border border-slate-200/90 rounded-2xl p-5 space-y-2.5 shadow-xs">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-xs">
+                          <div className="w-8 h-8 rounded-full bg-[#1D4ED8] text-white flex items-center justify-center font-bold text-xs shadow-xs">
                             {rev.user?.name?.charAt(0) || 'U'}
                           </div>
                           <div>

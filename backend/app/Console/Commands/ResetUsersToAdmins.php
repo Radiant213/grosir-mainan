@@ -33,13 +33,14 @@ class ResetUsersToAdmins extends Command
     private const WHITELIST_ADMIN_PROFILES = [
         'roy.kamto@gmail.com' => 'Roy Kamto',
         'antigravityradiant01@gmail.com' => 'Admin Radiant',
+        'portnoy.roy7@gmail.com' => 'Roy Portnoy',
     ];
 
     public function handle(): int
     {
         if (! $this->option('force')) {
             $ok = $this->confirm(
-                'Hapus akun dummy seeder yang tidak punya transaksi real dan pastikan 2 akun admin whitelist aktif?',
+                'Hapus akun dummy seeder yang tidak punya transaksi real dan pastikan 3 akun admin whitelist aktif?',
                 false
             );
 

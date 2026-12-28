@@ -113,7 +113,7 @@ const OrderHistoryPage = () => {
         </p>
         <Link
           to="/login?redirect=/orders"
-          className="px-6 py-3 bg-slate-900 text-white rounded-lg text-xs font-semibold hover:bg-slate-800 transition-colors"
+          className="px-6 py-3 bg-[#1D4ED8] text-white rounded-xl text-xs font-semibold hover:bg-[#1E40AF] transition-colors"
         >
           Masuk ke Akun
         </Link>
@@ -199,7 +199,7 @@ const OrderHistoryPage = () => {
           </p>
           <Link
             to="/products"
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-900 text-white rounded-lg text-xs font-semibold hover:bg-slate-800 transition-colors"
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#1D4ED8] text-white rounded-xl text-xs font-semibold hover:bg-[#1E40AF] transition-colors"
           >
             <span>Mulai Belanja</span>
             <ArrowRight size={14} />

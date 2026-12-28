@@ -76,7 +76,7 @@ class RefreshWholesaleCatalog extends Command
             }
         });
 
-        // 3. Re-seed wholesale settings (idempotent), CMS SentraMainan, and 8 categories / 16 toys
+        // 3. Re-seed wholesale settings (idempotent), CMS Toko Grosir Mainan, and 8 categories / 16 toys
         $this->call(WholesaleSettingsSeeder::class);
 
         if (! $this->option('keep-cms')) {

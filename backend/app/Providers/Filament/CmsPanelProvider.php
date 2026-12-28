@@ -24,7 +24,7 @@ class CmsPanelProvider extends PanelProvider
             ->id('cms')
             ->path('cms')
             ->login()
-            ->brandName('RadiantStudio Studio Konten')
+            ->brandName('Toko Grosir Mainan')
             ->brandLogo(fn () => view('filament.cms-brand-logo'))
             ->brandLogoHeight('2.6rem')
             ->spa()

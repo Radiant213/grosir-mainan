@@ -24,7 +24,7 @@ export const translations = {
     nav_view_all_results: 'Lihat Semua Hasil',
 
     // Hero
-    hero_badge: 'Koleksi Edisi Terbaru 2026 • Radiant Studio',
+    hero_badge: 'Grosir & Partai SNI • Toko Grosir Mainan',
     hero_title: 'Desain Esensial untuk Keseharian Lebih Bermakna.',
     hero_desc: 'Temukan perpaduan sempurna antara fungsi esensial, estetika minimalis, dan material berkualitas tinggi tanpa kompromi.',
     hero_explore: 'Jelajahi Katalog',
@@ -175,11 +175,11 @@ export const translations = {
 
     // Auth (Login / Register)
     auth_login_title: 'Selamat Datang Kembali',
-    auth_login_desc: 'Masuk ke akun Radiant Studio Anda untuk melanjutkan transaksi.',
+    auth_login_desc: 'Masuk ke akun Toko Grosir Mainan Anda untuk melanjutkan transaksi.',
     auth_google_btn: 'Lanjutkan dengan Google',
     auth_google_loading: 'Menghubungkan ke akun Google...',
     auth_or_divider: 'atau lanjutkan dengan email',
-    auth_demo_title: '1 Click Akun Demo:',
+    auth_demo_title: '',
     auth_email: 'Alamat Email',
     auth_password: 'Kata Sandi',
     auth_login_btn: 'Masuk Sekarang',
@@ -245,7 +245,7 @@ export const translations = {
     footer_my_wishlist: 'Wishlist Saya',
     footer_warranty: 'Kebijakan Garansi',
     footer_shipping_guide: 'Panduan Pengiriman',
-    footer_about_us: 'Tentang Radiant Studio',
+    footer_about_us: 'Tentang Toko Grosir Mainan',
     footer_terms: 'Syarat & Ketentuan',
     footer_privacy: 'Kebijakan Privasi',
     footer_contact: 'Hubungi Kami',
@@ -273,7 +273,7 @@ export const translations = {
     nav_view_all_results: 'View All Results',
 
     // Hero
-    hero_badge: 'Latest 2026 Collection • Radiant Studio',
+    hero_badge: 'Wholesale SNI Collection • Toko Grosir Mainan',
     hero_title: 'Essential Design for More Meaningful Everyday Living.',
     hero_desc: 'Discover the perfect harmony of essential functionality, minimalist aesthetics, and uncompromising premium craftsmanship.',
     hero_explore: 'Explore Catalog',
@@ -424,11 +424,11 @@ export const translations = {
 
     // Auth (Login / Register)
     auth_login_title: 'Welcome Back',
-    auth_login_desc: 'Sign in to your Radiant Studio account to manage your orders.',
+    auth_login_desc: 'Sign in to your Toko Grosir Mainan account to manage your orders.',
     auth_google_btn: 'Continue with Google',
     auth_google_loading: 'Connecting to Google...',
     auth_or_divider: 'or continue with email',
-    auth_demo_title: '1-Click Demo Accounts:',
+    auth_demo_title: '',
     auth_email: 'Email Address',
     auth_password: 'Password',
     auth_login_btn: 'Sign In Now',
@@ -494,7 +494,7 @@ export const translations = {
     footer_my_wishlist: 'My Wishlist',
     footer_warranty: 'Warranty Policy',
     footer_shipping_guide: 'Shipping Guide',
-    footer_about_us: 'About Radiant Studio',
+    footer_about_us: 'About Toko Grosir Mainan',
     footer_terms: 'Terms & Conditions',
     footer_privacy: 'Privacy Policy',
     footer_contact: 'Contact Us',

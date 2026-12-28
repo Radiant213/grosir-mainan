@@ -27,7 +27,7 @@ export default class ErrorBoundary extends React.Component {
           </p>
           <button
             onClick={() => this.setState({ hasError: false })}
-            className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-semibold hover:bg-slate-800 transition"
+            className="px-4 py-2 bg-[#1D4ED8] text-white rounded-xl text-xs font-semibold hover:bg-[#1E40AF] transition"
           >
             Muat Ulang Komponen
           </button>

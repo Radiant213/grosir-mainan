@@ -616,7 +616,7 @@ const DashboardPage = () => {
           <div className="flex items-center gap-2.5">
             <button
               onClick={() => setActiveTab('profile')}
-              className="px-4 py-2.5 bg-slate-800/90 hover:bg-slate-800 text-slate-200 rounded-xl text-xs font-bold transition-all border border-slate-700 hover:border-slate-500 flex items-center gap-1.5 shadow-xs active:scale-95"
+              className="px-4 py-2.5 bg-slate-800/90 hover:bg-[#1E40AF] text-slate-200 rounded-xl text-xs font-bold transition-all border border-slate-700 hover:border-slate-500 flex items-center gap-1.5 shadow-xs active:scale-95"
             >
               <Settings size={14} />
               <span>{t('dash_tab_profile')}</span>
@@ -702,7 +702,7 @@ const DashboardPage = () => {
         <button
           onClick={() => setActiveTab('orders')}
           className={`flex-1 min-w-[130px] py-2.5 px-4 rounded-xl text-xs font-bold tracking-wide transition-all flex items-center justify-center gap-2 ${activeTab === 'orders'
-              ? 'bg-slate-900 text-white shadow-md'
+              ? 'bg-[#1D4ED8] text-white shadow-md'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
             }`}
         >
@@ -713,7 +713,7 @@ const DashboardPage = () => {
         <button
           onClick={() => setActiveTab('addresses')}
           className={`flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-xs font-bold tracking-wide transition-all flex items-center justify-center gap-2 ${activeTab === 'addresses'
-              ? 'bg-slate-900 text-white shadow-md'
+              ? 'bg-[#1D4ED8] text-white shadow-md'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
             }`}
         >
@@ -724,7 +724,7 @@ const DashboardPage = () => {
         <button
           onClick={() => setActiveTab('wishlist')}
           className={`flex-1 min-w-[130px] py-2.5 px-4 rounded-xl text-xs font-bold tracking-wide transition-all flex items-center justify-center gap-2 ${activeTab === 'wishlist'
-              ? 'bg-slate-900 text-white shadow-md'
+              ? 'bg-[#1D4ED8] text-white shadow-md'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
             }`}
         >
@@ -735,7 +735,7 @@ const DashboardPage = () => {
         <button
           onClick={() => setActiveTab('profile')}
           className={`flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-xs font-bold tracking-wide transition-all flex items-center justify-center gap-2 ${activeTab === 'profile'
-              ? 'bg-slate-900 text-white shadow-md'
+              ? 'bg-[#1D4ED8] text-white shadow-md'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
             }`}
         >
@@ -764,7 +764,7 @@ const DashboardPage = () => {
                 <p className="text-xs text-slate-500 mt-1 mb-6">Mulai belanja produk kebutuhan Anda hari ini.</p>
                 <Link
                   to="/products"
-                  className="px-6 py-3 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-all shadow-md active:scale-95 inline-block"
+                  className="px-6 py-3 bg-[#1D4ED8] text-white rounded-xl text-xs font-bold hover:bg-[#1E40AF] transition-all shadow-md active:scale-95 inline-block"
                 >
                   Jelajahi Produk
                 </Link>
@@ -1009,7 +1009,7 @@ const DashboardPage = () => {
               </div>
               <button
                 onClick={openNewAddressModal}
-                className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-all shadow-md flex items-center justify-center gap-2 active:scale-95"
+                className="px-5 py-2.5 bg-slate-900 hover:bg-[#1E40AF] text-white rounded-xl text-xs font-bold transition-all shadow-md flex items-center justify-center gap-2 active:scale-95"
               >
                 <Plus size={15} />
                 <span>Tambah Alamat Baru</span>
@@ -1029,7 +1029,7 @@ const DashboardPage = () => {
                 <p className="text-xs text-slate-500 mt-1 mb-6">Tambahkan alamat pertama Anda untuk mempermudah pengiriman barang.</p>
                 <button
                   onClick={openNewAddressModal}
-                  className="px-6 py-3 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-all shadow-md active:scale-95"
+                  className="px-6 py-3 bg-[#1D4ED8] text-white rounded-xl text-xs font-bold hover:bg-[#1E40AF] transition-all shadow-md active:scale-95"
                 >
                   + Tambah Alamat Sekarang
                 </button>
@@ -1123,7 +1123,7 @@ const DashboardPage = () => {
                 <p className="text-xs text-slate-500 mt-1 mb-6">Simpan barang favorit Anda untuk dibeli nanti.</p>
                 <Link
                   to="/products"
-                  className="px-6 py-3 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-all shadow-md active:scale-95 inline-block"
+                  className="px-6 py-3 bg-[#1D4ED8] text-white rounded-xl text-xs font-bold hover:bg-[#1E40AF] transition-all shadow-md active:scale-95 inline-block"
                 >
                   Mulai Belanja
                 </Link>
@@ -1174,7 +1174,7 @@ const DashboardPage = () => {
                         className="w-24 h-24 rounded-2xl object-cover border-4 border-white shadow-md group-hover:scale-105 transition-transform"
                       />
                     ) : (
-                      <div className="w-24 h-24 rounded-2xl bg-slate-900 text-white flex items-center justify-center text-3xl font-extrabold shadow-md">
+                      <div className="w-24 h-24 rounded-2xl bg-[#1D4ED8] text-white flex items-center justify-center text-3xl font-extrabold shadow-md">
                         {user?.name?.charAt(0) || 'U'}
                       </div>
                     )}
@@ -1192,7 +1192,7 @@ const DashboardPage = () => {
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={isUploadingAvatar}
-                    className="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-2"
+                    className="w-full py-2.5 px-4 bg-slate-900 hover:bg-[#1E40AF] active:scale-95 text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-2"
                   >
                     <UploadCloud size={15} />
                     <span>{t('dash_avatar_upload_btn')}</span>
@@ -1284,7 +1284,7 @@ const DashboardPage = () => {
                     <button
                       type="submit"
                       disabled={isUpdatingProfile}
-                      className="w-full py-3.5 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 text-white rounded-xl text-xs font-bold transition-all shadow-md active:scale-95"
+                      className="w-full py-3.5 bg-slate-900 hover:bg-[#1E40AF] disabled:bg-slate-400 text-white rounded-xl text-xs font-bold transition-all shadow-md active:scale-95"
                     >
                       {isUpdatingProfile ? 'Menyimpan...' : 'Simpan Data Diri'}
                     </button>
@@ -1344,7 +1344,7 @@ const DashboardPage = () => {
                     <button
                       type="submit"
                       disabled={isUpdatingPassword}
-                      className="w-full py-3.5 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 text-white rounded-xl text-xs font-bold transition-all shadow-md active:scale-95"
+                      className="w-full py-3.5 bg-slate-900 hover:bg-[#1E40AF] disabled:bg-slate-400 text-white rounded-xl text-xs font-bold transition-all shadow-md active:scale-95"
                     >
                       {isUpdatingPassword ? 'Memperbarui Sandi...' : 'Perbarui Kata Sandi'}
                     </button>
@@ -1392,7 +1392,7 @@ const DashboardPage = () => {
                         key={lbl}
                         onClick={() => setAddressForm({ ...addressForm, label: lbl })}
                         className={`py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold transition-all active:scale-95 flex flex-col sm:flex-row items-center justify-center gap-1 ${isSelected
-                            ? 'bg-slate-900 text-white shadow-xs'
+                            ? 'bg-[#1D4ED8] text-white shadow-xs'
                             : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
                           }`}
                       >
@@ -1500,7 +1500,7 @@ const DashboardPage = () => {
                 <button
                   type="submit"
                   disabled={isSubmittingAddress}
-                  className="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 text-white rounded-xl text-xs font-bold transition-all shadow-md active:scale-95"
+                  className="px-6 py-2.5 bg-slate-900 hover:bg-[#1E40AF] disabled:bg-slate-400 text-white rounded-xl text-xs font-bold transition-all shadow-md active:scale-95"
                 >
                   {isSubmittingAddress ? 'Menyimpan...' : 'Simpan Alamat'}
                 </button>
@@ -1564,7 +1564,7 @@ const DashboardPage = () => {
                   href={selectedReceipt.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-semibold transition-all shadow-xs"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-900 hover:bg-[#1E40AF] text-white rounded-lg font-semibold transition-all shadow-xs"
                 >
                   <ExternalLink size={13} />
                   <span>Buka Gambar Asli</span>
