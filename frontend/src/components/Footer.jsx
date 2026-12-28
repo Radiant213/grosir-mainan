@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Globe, Check } from 'lucide-react';
 import { useLanguage } from '@shared/context/LanguageContext';
 import { useCms } from '@shared/context/CmsContext';
+import BrandLogoMark from './BrandLogoMark';
 
 const formatFooterHeading = (rawName, fallback) => {
   if (!rawName || /^footer\s+kolom\s+\d+/i.test(rawName.trim())) {
@@ -54,20 +55,7 @@ const Footer = () => {
                   className="h-8 w-auto object-contain shrink-0"
                 />
               ) : (
-                <svg
-                  width="32"
-                  height="32"
-                  viewBox="0 0 36 36"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="w-8 h-8 shrink-0"
-                  aria-hidden="true"
-                >
-                  <rect width="36" height="36" rx="10" fill="#1D4ED8" />
-                  <path d="M18 7.5L27 12.6V22.9L18 28L9 22.9V12.6L18 7.5Z" fill="#DBEAFE" fillOpacity="0.24" stroke="#FFFFFF" strokeWidth="1.9" strokeLinejoin="round" />
-                  <path d="M9.5 12.9L18 17.8L26.5 12.9M18 17.8V27.6" stroke="#FFFFFF" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
-                  <circle cx="26.5" cy="10.2" r="3.2" fill="#F59E0B" />
-                </svg>
+                <BrandLogoMark className="w-8 h-8 shrink-0" />
               )}
               <span className="text-base sm:text-lg font-extrabold text-deep-navy whitespace-nowrap">{brandName}</span>
               <span className="hidden sm:inline-flex items-center text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200/80 whitespace-nowrap">

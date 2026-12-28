@@ -41,4 +41,9 @@ return [
         'redirect'      => env('GOOGLE_REDIRECT_URI'),
     ],
 
+    'admin_whitelist_emails' => array_values(array_filter(array_map(
+        static fn (string $email): string => strtolower(trim($email)),
+        explode(',', (string) env('ADMIN_WHITELIST_EMAILS', 'roy.kamto@gmail.com,antigravityradiant01@gmail.com'))
+    ))),
+
 ];

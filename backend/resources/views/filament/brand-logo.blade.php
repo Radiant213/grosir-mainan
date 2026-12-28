@@ -3,30 +3,33 @@
     if (\Illuminate\Support\Facades\Schema::hasTable('cms_settings')) {
         $siteName = \App\Models\Cms\CmsSetting::where('key', 'site_name')->value('value') ?: $siteName;
     }
-    $words = preg_split('/\s+/', trim($siteName)) ?: [];
-    $monogram = strtoupper(substr(implode('', array_map(fn ($w) => $w[0] ?? '', array_slice($words, 0, 3))), 0, 3)) ?: 'TGM';
+    $isAuthPage = request()->routeIs('filament.admin.auth.*');
 @endphp
-<div style="display: flex; align-items: center; gap: 9px; min-width: 0; height: 100%;" title="{{ $siteName }}">
-    {{-- Expanded Sidebar Brand --}}
-    <div x-show="$store.sidebar.isOpen" style="display: flex; align-items: center; gap: 8px; min-width: 0;">
-        <svg width="30" height="30" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 30px; height: 30px; flex-shrink: 0;" aria-hidden="true">
-            <rect width="36" height="36" rx="10" fill="#1D4ED8"/>
-            <path d="M18 7.5L27 12.6V22.9L18 28L9 22.9V12.6L18 7.5Z" fill="#DBEAFE" fill-opacity="0.24" stroke="#FFFFFF" stroke-width="1.9" stroke-linejoin="round"/>
-            <path d="M9.5 12.9L18 17.8L26.5 12.9M18 17.8V27.6" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="26.5" cy="10.2" r="3.2" fill="#F59E0B"/>
-        </svg>
-        <div style="display: flex; flex-direction: column; min-width: 0; line-height: 1.15;">
-            <span class="fi-logo" style="font-weight: 800; font-size: 13.5px; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: 'Plus Jakarta Sans', sans-serif;">
-                {{ $siteName }}
-            </span>
-            <span style="font-size: 10px; font-weight: 600; color: #1D4ED8; letter-spacing: 0.03em; white-space: nowrap;">
-                Panel Admin B2B
-            </span>
-        </div>
-    </div>
+<div class="flex items-center gap-2.5 min-w-0 h-full" title="{{ $siteName }}">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none" class="h-8 w-8 shrink-0" aria-hidden="true">
+        <rect x="13" y="5" width="5" height="4" rx="1.2" fill="#FBBF24"/>
+        <rect x="22" y="5" width="5" height="4" rx="1.2" fill="#FBBF24"/>
+        <rect x="10" y="8.5" width="20" height="12" rx="2.5" fill="#F59E0B"/>
+        <rect x="12.5" y="10.75" width="15" height="2" rx="1" fill="#FEF3C7" fill-opacity="0.65"/>
+        <rect x="4.5" y="18.5" width="4.5" height="3.5" rx="1.1" fill="#3B82F6"/>
+        <rect x="3" y="21.5" width="16" height="13.5" rx="2.5" fill="#1D4ED8"/>
+        <rect x="5.2" y="23.8" width="11.6" height="2" rx="1" fill="#93C5FD" fill-opacity="0.45"/>
+        <rect x="31" y="18.5" width="4.5" height="3.5" rx="1.1" fill="#38BDF8"/>
+        <rect x="21" y="21.5" width="16" height="13.5" rx="2.5" fill="#0284C7"/>
+        <rect x="23.2" y="23.8" width="11.6" height="2" rx="1" fill="#E0F2FE" fill-opacity="0.55"/>
+    </svg>
 
-    {{-- Collapsed Sidebar Monogram --}}
-    <div x-show="! $store.sidebar.isOpen" x-cloak style="display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 9px; background: #1D4ED8; color: #FFFFFF; font-size: 10px; font-weight: 800; letter-spacing: -0.02em; flex-shrink: 0; box-shadow: 0 2px 6px rgba(29, 78, 216, 0.25);">
-        {{ $monogram }}
+    <div
+        @if (! $isAuthPage)
+            x-show="!$store.sidebar || $store.sidebar.isOpen"
+        @endif
+        class="flex flex-col justify-center leading-tight min-w-0"
+    >
+        <span class="text-[15px] font-bold tracking-tight whitespace-nowrap text-slate-900 dark:text-white leading-tight">
+            {{ $siteName }}
+        </span>
+        <span class="text-[11px] font-medium whitespace-nowrap text-blue-600 dark:text-blue-400 leading-tight">
+            Panel Admin B2B
+        </span>
     </div>
 </div>

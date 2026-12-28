@@ -112,28 +112,37 @@ class OrderForm
                                     ->label('Info Gateway Midtrans')
                                     ->content(function ($record) {
                                         if (!$record || !$record->payment) {
-                                            return new HtmlString('<div style="padding: 12px; background: rgba(245, 158, 11, 0.1); color: #F59E0B; border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 10px; font-size: 0.875rem;">⚠️ Belum ada data transaksi Midtrans tercatat.</div>');
+                                            return new HtmlString('<div class="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm font-medium text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-300">Belum ada data transaksi Midtrans tercatat.</div>');
                                         }
                                         $p = $record->payment;
                                         $isPaid = in_array(strtolower($p->status ?? ''), ['settlement', 'capture', 'paid']);
-                                        $statusBg = $isPaid ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.12)';
-                                        $statusColor = $isPaid ? '#10B981' : '#F59E0B';
-                                        $statusBorder = $isPaid ? 'rgba(16, 185, 129, 0.3)' : 'rgba(245, 158, 11, 0.3)';
-                                        $statusLabel = strtoupper($p->status ?? 'PENDING');
-                                        $type = strtoupper($p->payment_type ?? 'ONLINE');
-                                        $trx = $p->midtrans_transaction_id ?? '-';
+                                        $statusLabel = e(strtoupper($p->status ?? 'PENDING'));
+                                        $type = e(strtoupper($p->payment_type ?? 'ONLINE'));
+                                        $trx = e($p->midtrans_transaction_id ?? '-');
                                         $gross = number_format($p->gross_amount ?? $record->total, 0, ',', '.');
+                                        $bannerClasses = $isPaid
+                                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300'
+                                            : 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-300';
 
                                         return new HtmlString("
-                                            <div style='display: flex; flex-direction: column; gap: 10px; font-size: 0.875rem;'>
-                                                <div style='display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: {$statusBg}; color: {$statusColor}; border: 1px solid {$statusBorder}; border-radius: 10px;'>
-                                                    <span style='font-weight: 600;'>Status Settlement</span>
-                                                    <span style='padding: 3px 12px; background: var(--rc-surface, #ffffff); color: {$statusColor}; border: 1px solid {$statusBorder}; border-radius: 9999px; font-weight: 700; font-size: 0.75rem; text-transform: uppercase;'>{$statusLabel}</span>
+                                            <div class='flex flex-col gap-2.5 text-sm'>
+                                                <div class='flex items-center justify-between rounded-xl border px-3.5 py-2.5 {$bannerClasses}'>
+                                                    <span class='font-semibold'>Status Settlement</span>
+                                                    <span class='rounded-full border border-current/25 bg-white px-3 py-0.5 text-xs font-bold uppercase dark:bg-gray-900'>{$statusLabel}</span>
                                                 </div>
-                                                <div style='display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: var(--rc-surface-2, #f8fafc); padding: 14px; border-radius: 10px; border: 1px solid var(--rc-border, #e2e8f0); font-size: 0.8rem;'>
-                                                    <div><span style='color: var(--rc-text-muted, #94a3b8); display: block;'>Metode Bayar:</span> <strong style='color: var(--rc-text, #0f172a); font-size: 0.875rem;'>{$type}</strong></div>
-                                                    <div><span style='color: var(--rc-text-muted, #94a3b8); display: block;'>Nominal Bayar:</span> <strong style='color: var(--rc-emerald, #10b981); font-size: 0.875rem;'>Rp {$gross}</strong></div>
-                                                    <div style='grid-column: span 2; border-top: 1px solid var(--rc-border, #e2e8f0); padding-top: 10px;'><span style='color: var(--rc-text-muted, #94a3b8); display: block;'>ID Transaksi Midtrans:</span> <code style='font-family: monospace; background: var(--rc-surface, #ffffff); padding: 4px 10px; border-radius: 6px; border: 1px solid var(--rc-border, #e2e8f0); color: var(--rc-text, #334155); font-size: 0.75rem; display: inline-block; margin-top: 4px;'>{$trx}</code></div>
+                                                <div class='grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs dark:border-white/10 dark:bg-white/5'>
+                                                    <div>
+                                                        <span class='block text-slate-500 dark:text-gray-400'>Metode Bayar:</span>
+                                                        <strong class='text-sm text-slate-900 dark:text-white'>{$type}</strong>
+                                                    </div>
+                                                    <div>
+                                                        <span class='block text-slate-500 dark:text-gray-400'>Nominal Bayar:</span>
+                                                        <strong class='text-sm text-blue-700 tabular-nums dark:text-blue-400'>Rp {$gross}</strong>
+                                                    </div>
+                                                    <div class='col-span-2 border-t border-slate-200 pt-2.5 dark:border-white/10'>
+                                                        <span class='block text-slate-500 dark:text-gray-400'>ID Transaksi Midtrans:</span>
+                                                        <code class='mt-1 inline-block rounded-md border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs text-slate-700 dark:border-white/10 dark:bg-gray-900 dark:text-gray-200'>{$trx}</code>
+                                                    </div>
                                                 </div>
                                             </div>
                                         ");

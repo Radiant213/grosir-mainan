@@ -3,17 +3,17 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
+use App\Services\GoogleOAuthService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\Facades\Socialite;
 
 class SocialAuthController extends Controller
 {
     /**
-     * Redirect to Google OAuth provider.
-     * Returns the Google OAuth URL as JSON so the frontend can redirect.
+     * Return Google OAuth redirect URL as JSON for the SPA.
      */
     public function redirectToGoogle(): JsonResponse
     {
@@ -24,16 +24,14 @@ class SocialAuthController extends Controller
                 ->getTargetUrl();
 
             return response()->json(['url' => $url]);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             Log::error('Google OAuth redirect error: ' . $e->getMessage());
             return response()->json(['message' => 'Failed to generate Google OAuth URL.'], 500);
         }
     }
 
     /**
-     * Handle Google OAuth callback.
-     * Called from frontend after user authorizes Google login.
-     * Accepts the authorization code and exchanges it for a user token.
+     * Exchange authorization code for Sanctum token (API callback flow).
      */
     public function handleGoogleCallback(Request $request): JsonResponse
     {
@@ -42,183 +40,122 @@ class SocialAuthController extends Controller
         ]);
 
         try {
-            // Exchange authorization code for Google user info
             $googleUser = Socialite::driver('google')
                 ->stateless()
                 ->user();
 
-            // Find or create the user based on Google ID or email
-            $user = User::where('google_id', $googleUser->getId())->first();
-
-            if (!$user) {
-                // Try finding by email (for users who already registered manually)
-                $user = User::where('email', $googleUser->getEmail())->first();
-
-                if ($user) {
-                    // Link Google ID to existing account
-                    $user->update([
-                        'google_id' => $googleUser->getId(),
-                        'avatar' => $user->avatar ?? $googleUser->getAvatar(),
-                    ]);
-                } else {
-                    // Create brand new user from Google profile
-                    $user = User::create([
-                        'name' => $googleUser->getName(),
-                        'email' => $googleUser->getEmail(),
-                        'google_id' => $googleUser->getId(),
-                        'avatar' => $googleUser->getAvatar(),
-                        'password' => \Illuminate\Support\Str::random(32), // Random secure password
-                        'email_verified_at' => now(), // Google emails are pre-verified
-                        'role' => 'customer',
-                    ]);
-                }
-            } else {
-                // Update avatar if changed
-                $user->update([
-                    'avatar' => $googleUser->getAvatar(),
-                ]);
+            $email = $googleUser->getEmail();
+            if (! $email) {
+                return response()->json(['message' => 'Gagal mendapatkan email dari akun Google.'], 422);
             }
 
-            // Issue Sanctum token
+            $user = GoogleOAuthService::resolveUser(
+                googleId: (string) $googleUser->getId(),
+                email: (string) $email,
+                name: (string) ($googleUser->getName() ?: $email),
+                avatar: $googleUser->getAvatar(),
+                emailVerified: GoogleOAuthService::isGoogleEmailVerified($googleUser),
+            );
+
             $token = $user->createToken('google-oauth-token')->plainTextToken;
 
             return response()->json([
                 'message' => 'Login dengan Google berhasil!',
-                'user' => $user->fresh(),
+                'user' => $user,
                 'token' => $token,
+                'redirect_url' => $user->role === 'admin' ? url('/admin') : null,
             ]);
-
         } catch (\Laravel\Socialite\Two\InvalidStateException $e) {
             Log::error('Google OAuth invalid state: ' . $e->getMessage());
             return response()->json(['message' => 'OAuth state tidak valid. Coba login lagi.'], 422);
         } catch (\GuzzleHttp\Exception\ClientException $e) {
             Log::error('Google OAuth client error: ' . $e->getMessage());
             return response()->json(['message' => 'Gagal menghubungi server Google. Coba lagi.'], 422);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             Log::error('Google OAuth error: ' . $e->getMessage());
-            return response()->json(['message' => 'Login Google gagal: ' . $e->getMessage()], 500);
+            return response()->json(['message' => 'Login Google gagal.'], 500);
         }
     }
 
     /**
-     * Handle the token-based flow where frontend sends the Google access token directly.
-     * This is used when using @react-oauth/google library on frontend.
+     * Token-based flow for Google Identity Services (ID token / access token).
      */
     public function handleGoogleToken(Request $request): JsonResponse
     {
         $request->validate([
             'access_token' => 'required_without:credential|string',
-            'credential'   => 'required_without:access_token|string',
+            'credential' => 'required_without:access_token|string',
         ]);
 
         try {
-            $googleUser = null;
-
             if ($request->has('credential')) {
-                // Google One Tap / ID Token flow (JWT credential)
-                $idToken = $request->input('credential');
-                $googleUser = $this->verifyGoogleIdToken($idToken);
-
-                if (!$googleUser) {
+                $googleUser = $this->verifyGoogleIdToken((string) $request->input('credential'));
+                if (! $googleUser) {
                     return response()->json(['message' => 'Google ID token tidak valid.'], 422);
                 }
+
+                $googleId = (string) ($googleUser['sub'] ?? ($googleUser['id'] ?? ''));
+                $email = (string) ($googleUser['email'] ?? '');
+                $name = (string) ($googleUser['name'] ?? 'User');
+                $avatar = $googleUser['picture'] ?? null;
+                $emailVerified = GoogleOAuthService::isGoogleEmailVerified($googleUser);
             } else {
-                // Standard OAuth access_token flow via Socialite
                 $googleUser = Socialite::driver('google')
                     ->stateless()
-                    ->userFromToken($request->input('access_token'));
+                    ->userFromToken((string) $request->input('access_token'));
+
+                $googleId = (string) $googleUser->getId();
+                $email = (string) ($googleUser->getEmail() ?? '');
+                $name = (string) ($googleUser->getName() ?: 'User');
+                $avatar = $googleUser->getAvatar();
+                $emailVerified = GoogleOAuthService::isGoogleEmailVerified($googleUser);
             }
 
-            // Safely extract Google user profile attributes
-            if (is_array($googleUser)) {
-                $googleId = $googleUser['sub'] ?? ($googleUser['id'] ?? null);
-                $email    = $googleUser['email'] ?? null;
-                $name     = $googleUser['name'] ?? 'User';
-                $avatar   = $googleUser['picture'] ?? null;
-            } else {
-                $googleId = $googleUser->getId();
-                $email    = $googleUser->getEmail();
-                $name     = $googleUser->getName();
-                $avatar   = $googleUser->getAvatar();
+            if ($email === '' || $googleId === '') {
+                return response()->json(['message' => 'Gagal mendapatkan profil dari akun Google.'], 422);
             }
 
-            if (!$email) {
-                return response()->json(['message' => 'Gagal mendapatkan email dari akun Google.'], 422);
-            }
-
-            // Find or create user
-            $user = User::where('google_id', $googleId)->first();
-
-            if (!$user) {
-                $user = User::where('email', $email)->first();
-
-                if ($user) {
-                    $user->update([
-                        'google_id' => $googleId,
-                        'avatar' => $user->avatar ?? $avatar,
-                    ]);
-                } else {
-                    $user = User::create([
-                        'name' => $name,
-                        'email' => $email,
-                        'google_id' => $googleId,
-                        'avatar' => $avatar,
-                        'password' => \Illuminate\Support\Str::random(32),
-                        'email_verified_at' => now(),
-                        'role' => 'customer',
-                    ]);
-                }
-            } else {
-                if ($avatar) {
-                    $user->update(['avatar' => $avatar]);
-                }
-            }
+            $user = GoogleOAuthService::resolveUser(
+                googleId: $googleId,
+                email: $email,
+                name: $name,
+                avatar: $avatar,
+                emailVerified: $emailVerified,
+            );
 
             $token = $user->createToken('google-oauth-token')->plainTextToken;
 
-            // Redirect admin to unified Filament panel
-            $redirectUrl = null;
-            if ($user->role === 'admin') {
-                $redirectUrl = config('app.url') . '/admin';
-            }
-
             return response()->json([
                 'message' => 'Login dengan Google berhasil!',
-                'user' => $user->fresh(),
+                'user' => $user,
                 'token' => $token,
-                'redirect_url' => $redirectUrl,
+                'redirect_url' => $user->role === 'admin' ? rtrim((string) config('app.url'), '/') . '/admin' : null,
             ]);
-
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             Log::error('Google token auth error: ' . $e->getMessage());
-            return response()->json(['message' => 'Verifikasi token Google gagal: ' . $e->getMessage()], 500);
+            return response()->json(['message' => 'Verifikasi token Google gagal.'], 500);
         }
     }
 
-    /**
-     * Verify a Google ID Token (JWT) using Google's tokeninfo endpoint.
-     */
     private function verifyGoogleIdToken(string $idToken): ?array
     {
         try {
-            $response = \Illuminate\Support\Facades\Http::get('https://oauth2.googleapis.com/tokeninfo', [
+            $response = Http::timeout(10)->get('https://oauth2.googleapis.com/tokeninfo', [
                 'id_token' => $idToken,
             ]);
 
-            if ($response->successful()) {
-                $data = $response->json();
-
-                // Verify the audience matches our client ID
-                if ($data['aud'] !== config('services.google.client_id')) {
-                    Log::warning('Google ID token audience mismatch');
-                    return null;
-                }
-
-                return $data;
+            if (! $response->successful()) {
+                return null;
             }
 
-            return null;
-        } catch (\Exception $e) {
+            $data = $response->json();
+            if (($data['aud'] ?? null) !== config('services.google.client_id')) {
+                Log::warning('Google ID token audience mismatch');
+                return null;
+            }
+
+            return $data;
+        } catch (\Throwable $e) {
             Log::error('Google ID token verification error: ' . $e->getMessage());
             return null;
         }

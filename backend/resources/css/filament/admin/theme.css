@@ -67,6 +67,25 @@ input[type='number'] {
     background-color: var(--tgm-surface);
     border-bottom: 1px solid var(--tgm-border);
     padding-inline: 1rem;
+    min-height: 4rem;
+}
+
+.fi-logo {
+    white-space: nowrap;
+    flex-wrap: nowrap;
+}
+
+.fi-sidebar-header .fi-logo,
+.fi-topbar .fi-logo {
+    height: 2.25rem;
+    display: flex;
+    align-items: center;
+}
+
+/* Keep collapsed sidebar brand logo icon-only and centered */
+.fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-header {
+    justify-content: center;
+    padding-inline: 0.5rem;
 }
 
 .fi-sidebar-nav {

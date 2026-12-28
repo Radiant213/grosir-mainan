@@ -20,6 +20,7 @@ import { useCms } from '@shared/context/CmsContext';
 import productsApi from '@shared/api/products';
 import authApi from '@shared/api/auth';
 import { formatCurrency } from '@shared/utils/formatCurrency';
+import BrandLogoMark from './BrandLogoMark';
 
 const Navbar = () => {
   const navigate = useNavigate();
@@ -182,20 +183,7 @@ const Navbar = () => {
                 className="h-8 w-auto object-contain shrink-0"
               />
             ) : (
-              <svg
-                width="34"
-                height="34"
-                viewBox="0 0 36 36"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                className="w-8 h-8 sm:w-[34px] sm:h-[34px] shrink-0"
-                aria-hidden="true"
-              >
-                <rect width="36" height="36" rx="10" fill="#1D4ED8" />
-                <path d="M18 7.5L27 12.6V22.9L18 28L9 22.9V12.6L18 7.5Z" fill="#DBEAFE" fillOpacity="0.24" stroke="#FFFFFF" strokeWidth="1.9" strokeLinejoin="round" />
-                <path d="M9.5 12.9L18 17.8L26.5 12.9M18 17.8V27.6" stroke="#FFFFFF" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
-                <circle cx="26.5" cy="10.2" r="3.2" fill="#F59E0B" />
-              </svg>
+              <BrandLogoMark className="w-8 h-8 sm:w-9 sm:h-9 shrink-0" />
             )}
             <div className="flex items-center gap-1.5 min-w-0">
               <span className="text-[14px] sm:text-[16px] lg:text-[17px] font-extrabold text-deep-navy tracking-tight whitespace-nowrap">

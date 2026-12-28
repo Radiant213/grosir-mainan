@@ -5,7 +5,7 @@ import { useLanguage } from '@shared/context/LanguageContext';
 import authApi from '@shared/api/auth';
 import { Loader2 } from 'lucide-react';
 
-const GOOGLE_CLIENT_ID = '477329625428-mrlq6nal54u6a8rj8018cjj1ele70t1e.apps.googleusercontent.com';
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 
 const GoogleLoginButton = ({ onError, onSuccess }) => {
   const { t } = useLanguage();
@@ -30,7 +30,14 @@ const GoogleLoginButton = ({ onError, onSuccess }) => {
 
     window.addEventListener('focus', handleWindowFocus);
 
-    // Dynamically load Google Identity Services client script
+    // Dynamically load Google Identity Services client script only when VITE_GOOGLE_CLIENT_ID is configured
+    if (!GOOGLE_CLIENT_ID) {
+      return () => {
+        window.removeEventListener('focus', handleWindowFocus);
+        if (popupTimerRef.current) clearTimeout(popupTimerRef.current);
+      };
+    }
+
     const loadGIS = () => {
       if (window.google?.accounts?.oauth2) {
         initTokenClient();
@@ -64,7 +71,7 @@ const GoogleLoginButton = ({ onError, onSuccess }) => {
   }, []);
 
   const initTokenClient = () => {
-    if (!window.google?.accounts?.oauth2) return;
+    if (!window.google?.accounts?.oauth2 || !GOOGLE_CLIENT_ID) return;
 
     try {
       tokenClientRef.current = window.google.accounts.oauth2.initTokenClient({
@@ -134,8 +141,8 @@ const GoogleLoginButton = ({ onError, onSuccess }) => {
   const handleButtonClick = async () => {
     if (isLoading) return;
 
-    // 1. Try Google Token Client Popup Flow (Opens the standard Google Popup)
-    if (window.google?.accounts?.oauth2) {
+    // 1. Try Google Token Client Popup Flow when VITE_GOOGLE_CLIENT_ID is configured
+    if (GOOGLE_CLIENT_ID && window.google?.accounts?.oauth2) {
       if (!tokenClientRef.current) {
         initTokenClient();
       }

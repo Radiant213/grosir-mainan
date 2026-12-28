@@ -1,75 +1,93 @@
 @php
     $order = $getRecord();
     $items = $order?->items ?? collect();
+    $fallbackThumb = 'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?auto=format&fit=crop&w=120&q=80';
 @endphp
 
-<div style="background: var(--rc-surface, #ffffff); border: 1px solid var(--rc-border, #e2e8f0); border-radius: 12px; overflow: hidden; box-shadow: var(--rc-shadow-sm);">
-    <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.875rem;">
-        <thead>
-            <tr style="background: var(--rc-surface-2, #f8fafc); border-bottom: 1px solid var(--rc-border, #e2e8f0); color: var(--rc-text-subtle, #64748b); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">
-                <th style="padding: 12px 16px; width: 48%;">Produk</th>
-                <th style="padding: 12px 16px; text-align: right; width: 20%;">Harga Satuan</th>
-                <th style="padding: 12px 16px; text-align: center; width: 12%;">Qty</th>
-                <th style="padding: 12px 16px; text-align: right; width: 20%;">Subtotal</th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse($items as $item)
-                @php
-                    $product = $item->product;
-                    $thumb = $product?->thumbnail_url ?? 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=120&q=80';
-                @endphp
-                <tr style="border-bottom: 1px solid var(--rc-border, #f1f5f9); transition: background-color 0.15s ease;">
-                    <td style="padding: 14px 16px;">
-                        <div style="display: flex; align-items: center; gap: 12px;">
-                            <img src="{{ $thumb }}" alt="{{ $item->product_name }}" style="width: 48px; height: 48px; min-width: 48px; max-width: 48px; min-height: 48px; max-height: 48px; border-radius: 8px; object-fit: cover; border: 1px solid var(--rc-border, #e2e8f0); flex-shrink: 0;" />
-                            <div>
-                                <span style="font-weight: 600; color: var(--rc-text, #0f172a); display: block; line-height: 1.35; font-size: 0.875rem;">{{ $item->product_name }}</span>
-                                @if($product?->sku)
-                                    <span style="font-size: 0.75rem; color: var(--rc-text-subtle, #94a3b8); font-family: monospace; display: inline-block; margin-top: 2px;">SKU: {{ $product->sku }}</span>
-                                @endif
+<div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs dark:border-white/10 dark:bg-gray-900">
+    <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-left text-sm">
+            <thead>
+                <tr class="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-white/10 dark:bg-white/5 dark:text-gray-400">
+                    <th class="w-[48%] px-4 py-3">Produk</th>
+                    <th class="w-[20%] px-4 py-3 text-right">Harga Satuan</th>
+                    <th class="w-[12%] px-4 py-3 text-center">Qty</th>
+                    <th class="w-[20%] px-4 py-3 text-right">Subtotal</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200/70 dark:divide-white/10">
+                @forelse($items as $item)
+                    @php
+                        $product = $item->product;
+                        $thumb = $product?->thumbnail_url ?? $fallbackThumb;
+                    @endphp
+                    <tr class="transition hover:bg-slate-50/80 dark:hover:bg-white/[0.03]">
+                        <td class="px-4 py-3.5">
+                            <div class="flex items-center gap-3">
+                                <img
+                                    src="{{ $thumb }}"
+                                    alt="{{ $item->product_name }}"
+                                    class="h-12 w-12 shrink-0 rounded-lg border border-slate-200 object-cover dark:border-white/10"
+                                />
+                                <div class="min-w-0">
+                                    <span class="block text-sm font-semibold leading-snug text-slate-900 dark:text-white">
+                                        {{ $item->product_name }}
+                                    </span>
+                                    @if($item->variant_name)
+                                        <span class="mt-0.5 block text-xs text-blue-600 dark:text-blue-400">
+                                            Varian: {{ $item->variant_name }}
+                                        </span>
+                                    @endif
+                                    @if($product?->sku)
+                                        <span class="mt-0.5 inline-block font-mono text-xs text-slate-500 dark:text-gray-400">
+                                            SKU: {{ $product->sku }}
+                                        </span>
+                                    @endif
+                                </div>
                             </div>
-                        </div>
-                    </td>
-                    <td style="padding: 14px 16px; text-align: right; color: var(--rc-text-muted, #475569); font-weight: 500; white-space: nowrap;">
-                        Rp {{ number_format($item->product_price, 0, ',', '.') }}
-                    </td>
-                    <td style="padding: 14px 16px; text-align: center; white-space: nowrap;">
-                        <span style="display: inline-block; padding: 3px 10px; background: var(--rc-surface-2, #f1f5f9); color: var(--rc-text, #334155); font-weight: 600; font-size: 0.75rem; border-radius: 9999px; border: 1px solid var(--rc-border, #e2e8f0);">
-                            {{ $item->quantity }}x
-                        </span>
-                    </td>
-                    <td style="padding: 14px 16px; text-align: right; font-weight: 700; color: var(--rc-text, #0f172a); white-space: nowrap;">
-                        Rp {{ number_format($item->subtotal, 0, ',', '.') }}
+                        </td>
+                        <td class="whitespace-nowrap px-4 py-3.5 text-right font-medium text-slate-700 tabular-nums dark:text-gray-300">
+                            Rp {{ number_format($item->product_price, 0, ',', '.') }}
+                        </td>
+                        <td class="whitespace-nowrap px-4 py-3.5 text-center">
+                            <span class="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700 tabular-nums dark:border-white/10 dark:bg-white/10 dark:text-gray-200">
+                                {{ $item->quantity }}x
+                            </span>
+                        </td>
+                        <td class="whitespace-nowrap px-4 py-3.5 text-right font-bold text-slate-900 tabular-nums dark:text-white">
+                            Rp {{ number_format($item->subtotal, 0, ',', '.') }}
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="4" class="px-4 py-6 text-center text-sm text-slate-500 dark:text-gray-400">
+                            Tidak ada item produk dalam pesanan ini.
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+            <tfoot class="border-t border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-white/[0.03]">
+                <tr class="text-[13px] text-slate-600 dark:text-gray-400">
+                    <td colspan="3" class="px-4 py-2.5 text-right font-medium">Subtotal Produk:</td>
+                    <td class="whitespace-nowrap px-4 py-2.5 text-right font-semibold text-slate-900 tabular-nums dark:text-white">
+                        Rp {{ number_format($order?->subtotal ?? 0, 0, ',', '.') }}
                     </td>
                 </tr>
-            @empty
-                <tr>
-                    <td colspan="4" style="padding: 24px; text-align: center; color: var(--rc-text-subtle, #94a3b8);">
-                        Tidak ada item produk dalam pesanan ini.
+                <tr class="text-[13px] text-slate-600 dark:text-gray-400">
+                    <td colspan="3" class="px-4 py-2 text-right font-medium">Biaya Pengiriman:</td>
+                    <td class="whitespace-nowrap px-4 py-2 text-right font-semibold text-slate-900 tabular-nums dark:text-white">
+                        Rp {{ number_format($order?->shipping_cost ?? 0, 0, ',', '.') }}
                     </td>
                 </tr>
-            @endforelse
-        </tbody>
-        <tfoot>
-            <tr style="border-top: 1px solid var(--rc-border, #e2e8f0); background: var(--rc-surface-2, #fafafa); color: var(--rc-text-subtle, #64748b); font-size: 0.825rem;">
-                <td colspan="3" style="padding: 10px 16px; text-align: right; font-weight: 500;">Subtotal Produk:</td>
-                <td style="padding: 10px 16px; text-align: right; font-weight: 600; color: var(--rc-text, #1e293b); white-space: nowrap;">
-                    Rp {{ number_format($order?->subtotal ?? 0, 0, ',', '.') }}
-                </td>
-            </tr>
-            <tr style="background: var(--rc-surface-2, #fafafa); color: var(--rc-text-subtle, #64748b); font-size: 0.825rem;">
-                <td colspan="3" style="padding: 8px 16px; text-align: right; font-weight: 500;">Biaya Pengiriman (Kurir):</td>
-                <td style="padding: 8px 16px; text-align: right; font-weight: 600; color: var(--rc-text, #1e293b); white-space: nowrap;">
-                    Rp {{ number_format($order?->shipping_cost ?? 0, 0, ',', '.') }}
-                </td>
-            </tr>
-            <tr style="border-top: 2px solid var(--rc-border, #e2e8f0); background: var(--rc-surface-2, #f8fafc);">
-                <td colspan="3" style="padding: 12px 16px; text-align: right; font-weight: 700; color: var(--rc-text, #0f172a); font-size: 0.95rem;">Total Pembayaran:</td>
-                <td style="padding: 12px 16px; text-align: right; font-weight: 800; color: var(--rc-emerald, #059669); font-size: 1.15rem; white-space: nowrap;">
-                    Rp {{ number_format($order?->total ?? 0, 0, ',', '.') }}
-                </td>
-            </tr>
-        </tfoot>
-    </table>
+                <tr class="border-t border-slate-200 dark:border-white/10">
+                    <td colspan="3" class="px-4 py-3 text-right text-[15px] font-bold text-slate-900 dark:text-white">
+                        Total Pembayaran:
+                    </td>
+                    <td class="whitespace-nowrap px-4 py-3 text-right text-lg font-extrabold text-blue-700 tabular-nums dark:text-blue-400">
+                        Rp {{ number_format($order?->total ?? 0, 0, ',', '.') }}
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
 </div>
