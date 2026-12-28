@@ -38,6 +38,16 @@ class ReportPrintController extends Controller
     }
 
     /**
+     * Download Formal Invoice PDF
+     */
+    public function invoicePdf(Order $order, \App\Services\InvoicePdfService $pdfService)
+    {
+        $this->authorizeAdmin();
+
+        return $pdfService->download($order);
+    }
+
+    /**
      * Cetak Laporan Penjualan & Keuangan
      */
     public function salesReport(Request $request)

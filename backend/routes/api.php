@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AddressController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CartController;
+use App\Http\Controllers\Api\CatalogExportController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\CmsController;
 use App\Http\Controllers\Api\EmailVerificationController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ReviewController;
+use App\Http\Controllers\Api\ShippingController;
 use App\Http\Controllers\Api\SocialAuthController;
 use App\Http\Controllers\Api\WishlistController;
 use Illuminate\Support\Facades\Route;
@@ -47,6 +49,13 @@ Route::get('/products/{slug}', [ProductController::class, 'show']);
 
 // Settings
 Route::get('/settings/public', [\App\Http\Controllers\Api\SettingsController::class, 'index']);
+
+// Shipping Rates & Area Lookup
+Route::post('/shipping/rates', [ShippingController::class, 'rates']);
+Route::get('/shipping/areas', [ShippingController::class, 'areas']);
+
+// Wholesale Catalog Export (PDF / XLSX)
+Route::get('/catalog/export', [CatalogExportController::class, 'export']);
 
 // Categories
 Route::get('/categories', [CategoryController::class, 'index']);
@@ -102,6 +111,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/', [OrderController::class, 'store']);
         Route::put('/{id}/cancel', [OrderController::class, 'cancel']);
         Route::post('/{id}/confirm-delivery', [OrderController::class, 'confirmDelivery']);
+        Route::get('/{id}/invoice-pdf', [OrderController::class, 'downloadInvoicePdf']);
     });
 
     // Payments

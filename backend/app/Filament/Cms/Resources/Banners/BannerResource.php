@@ -20,7 +20,7 @@ class BannerResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-photo';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Tampilan & Promo';
+    protected static string|UnitEnum|null $navigationGroup = 'Konten & Tampilan';
 
     protected static ?string $navigationLabel = 'Banner & Slider';
 

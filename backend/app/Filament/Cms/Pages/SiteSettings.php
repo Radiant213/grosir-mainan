@@ -26,8 +26,8 @@ class SiteSettings extends Page
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-cog-6-tooth';
     protected static ?string $navigationLabel = 'Identitas & Kontak';
     protected static ?string $title = 'Identitas & Kontak Toko';
-    protected static string|UnitEnum|null $navigationGroup = 'Pengaturan Toko';
-    protected static ?int $navigationSort = 1;
+    protected static string|UnitEnum|null $navigationGroup = 'Konten & Tampilan';
+    protected static ?int $navigationSort = 3;
     protected string $view = 'filament.cms.pages.site-settings';
 
     public ?array $settings = [];

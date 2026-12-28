@@ -32,6 +32,7 @@ import {
   Image as ImageIcon,
   RefreshCw,
   Eye,
+  FileDown,
 } from 'lucide-react';
 import { useAuth } from '@shared/context/AuthContext';
 import { useCart } from '@shared/context/CartContext';
@@ -92,6 +93,28 @@ const DashboardPage = () => {
   const [isLoadingOrders, setIsLoadingOrders] = useState(true);
   const [selectedReceipt, setSelectedReceipt] = useState(null);
   const [isConfirmingOrder, setIsConfirmingOrder] = useState(null);
+  const [downloadingInvoiceId, setDownloadingInvoiceId] = useState(null);
+
+  const handleDownloadInvoice = async (order) => {
+    setDownloadingInvoiceId(order.id);
+    try {
+      const ref = (order.invoice_number || order.order_number || `order-${order.id}`).replace(/[^A-Za-z0-9\-_]/g, '-');
+      await ordersApi.downloadInvoicePdf(order.id, `Invoice-${ref}.pdf`);
+      addToast({
+        title: 'Invoice PDF Diunduh',
+        message: `Invoice ${order.invoice_number || order.order_number} berhasil diunduh.`,
+        type: 'success',
+      });
+    } catch (err) {
+      addToast({
+        title: 'Gagal Mengunduh Invoice',
+        message: err.message || 'Terjadi kesalahan saat mengunduh Invoice PDF.',
+        type: 'error',
+      });
+    } finally {
+      setDownloadingInvoiceId(null);
+    }
+  };
 
   // Addresses State
   const [addresses, setAddresses] = useState([]);
@@ -197,7 +220,9 @@ const DashboardPage = () => {
     .filter((o) => ['paid', 'processing', 'shipped', 'delivered'].includes(o.status))
     .reduce((sum, o) => sum + Number(o.total || 0), 0);
 
-  const activeOrdersCount = orders.filter((o) => ['pending', 'processing', 'shipped'].includes(o.status)).length;
+  const activeOrdersCount = orders.filter((o) =>
+    ['awaiting_shipping_quote', 'pending', 'processing', 'shipped'].includes(o.status)
+  ).length;
   const completedOrdersCount = orders.filter((o) => ['paid', 'delivered'].includes(o.status)).length;
 
   const handlePayOrder = async (orderId) => {
@@ -508,6 +533,7 @@ const DashboardPage = () => {
 
   const getOrderStatusStep = (status) => {
     switch (status) {
+      case 'awaiting_shipping_quote':
       case 'pending': return 1;
       case 'paid':
       case 'processing': return 2;
@@ -750,53 +776,68 @@ const DashboardPage = () => {
                 return (
                   <div
                     key={order.id}
-                    className="bg-white border border-slate-200/90 rounded-3xl overflow-hidden shadow-xs hover:shadow-lg hover:border-slate-300 transition-all duration-300 space-y-4"
+                    className="bg-white border border-outline-variant rounded-xl overflow-hidden shadow-xs hover:border-cobalt-blue/60 transition-colors space-y-3"
                   >
                     {/* Order Header */}
-                    <div className="bg-slate-50/90 px-6 py-4 border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-4 text-xs">
-                      <div className="flex flex-wrap items-center gap-6">
+                    <div className="bg-surface-low px-6 py-4 border-b border-outline-variant flex flex-wrap items-center justify-between gap-4 text-xs">
+                      <div className="flex flex-wrap items-center gap-6 tabular-nums">
                         <div>
-                          <span className="text-slate-400 block text-[10px] uppercase font-bold">No. Pesanan</span>
-                          <span className="font-mono font-extrabold text-slate-900">{order.order_number}</span>
+                          <span className="text-outline block text-[10px] uppercase font-bold">No. Pesanan</span>
+                          <span className="font-mono font-bold text-deep-navy">{order.order_number}</span>
+                        </div>
+                        {order.invoice_number && (
+                          <div>
+                            <span className="text-outline block text-[10px] uppercase font-bold">No. Invoice</span>
+                            <span className="font-mono font-semibold text-cobalt-blue">{order.invoice_number}</span>
+                          </div>
+                        )}
+                        <div>
+                          <span className="text-outline block text-[10px] uppercase font-bold">Tanggal</span>
+                          <span className="text-on-surface-variant font-medium">{formatDate(order.created_at, true)}</span>
                         </div>
                         <div>
-                          <span className="text-slate-400 block text-[10px] uppercase font-bold">Tanggal</span>
-                          <span className="text-slate-700 font-medium">{formatDate(order.created_at, true)}</span>
-                        </div>
-                        <div>
-                          <span className="text-slate-400 block text-[10px] uppercase font-bold">Total Pembayaran</span>
-                          <span className="font-extrabold text-slate-900">{formatCurrency(order.total)}</span>
+                          <span className="text-outline block text-[10px] uppercase font-bold">Total Tagihan</span>
+                          <span className="font-bold text-deep-navy">
+                            {order.status === 'awaiting_shipping_quote'
+                              ? `${formatCurrency(order.subtotal)} + Ongkir`
+                              : formatCurrency(order.total)}
+                          </span>
                         </div>
                       </div>
 
                       <div>
+                        {order.status === 'awaiting_shipping_quote' && (
+                          <span className="px-3 py-1 bg-cobalt-soft text-cobalt-dark text-xs font-semibold rounded-full border border-cobalt-blue/30 inline-flex items-center gap-1.5">
+                            <Truck size={13} className="text-cobalt-blue" /> Menunggu Konfirmasi Ongkir Kargo
+                          </span>
+                        )}
                         {order.status === 'paid' && (
-                          <span className="px-3.5 py-1 bg-emerald-50 text-emerald-800 text-xs font-bold rounded-full border border-emerald-200 inline-flex items-center gap-1.5">
-                            <CheckCircle2 size={13} /> Pembayaran Berhasil
+                          <span className="px-3 py-1 bg-sni-surface text-sni-text text-xs font-semibold rounded-full inline-flex items-center gap-1.5">
+                            <CheckCircle2 size={13} /> Lunas
                           </span>
                         )}
                         {order.status === 'pending' && (
-                          <span className="px-3.5 py-1 bg-amber-50 text-amber-800 text-xs font-bold rounded-full border border-amber-200 inline-flex items-center gap-1.5 animate-pulse">
+                          <span className="px-3 py-1 bg-amber-surface text-amber-text text-xs font-semibold rounded-full inline-flex items-center gap-1.5">
                             <Clock size={13} /> Menunggu Pembayaran
                           </span>
                         )}
                         {order.status === 'processing' && (
-                          <span className="px-3.5 py-1 bg-sky-50 text-sky-800 text-xs font-bold rounded-full border border-sky-200 inline-flex items-center gap-1.5">
-                            <Package size={13} /> Diproses Penjual
+                          <span className="px-3 py-1 bg-cobalt-soft text-cobalt-dark text-xs font-semibold rounded-full inline-flex items-center gap-1.5">
+                            <Package size={13} /> Diproses Gudang
                           </span>
                         )}
                         {order.status === 'shipped' && (
-                          <span className="px-3.5 py-1 bg-indigo-50 text-indigo-800 text-xs font-bold rounded-full border border-indigo-200 inline-flex items-center gap-1.5">
+                          <span className="px-3 py-1 bg-cobalt-soft text-cobalt-blue text-xs font-semibold rounded-full inline-flex items-center gap-1.5">
                             <Truck size={13} /> Sedang Dikirim Kurir
                           </span>
                         )}
                         {order.status === 'delivered' && (
-                          <span className="px-3.5 py-1 bg-emerald-50 text-emerald-800 text-xs font-bold rounded-full border border-emerald-200 inline-flex items-center gap-1.5">
+                          <span className="px-3 py-1 bg-sni-surface text-sni-text text-xs font-semibold rounded-full inline-flex items-center gap-1.5">
                             <CheckCircle2 size={13} /> Pesanan Selesai / Diterima
                           </span>
                         )}
                         {order.status === 'cancelled' && (
-                          <span className="px-3.5 py-1 bg-red-50 text-red-800 text-xs font-bold rounded-full border border-red-200">
+                          <span className="px-3 py-1 bg-red-50 text-red-700 text-xs font-semibold rounded-full border border-red-200">
                             Dibatalkan
                           </span>
                         )}
@@ -861,10 +902,16 @@ const DashboardPage = () => {
 
                     {/* Footer Actions */}
                     <div className="bg-slate-50/60 px-6 py-3.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                      <div className="text-slate-500 text-[11px] space-y-1.5">
+                      <div className="text-on-surface-variant text-[11px] space-y-1.5 text-left">
                         <div>
                           <span>Tujuan: <strong>{order.shipping_name}</strong> ({order.shipping_phone}) - {order.shipping_address}, {order.shipping_city}</span>
                         </div>
+                        {order.chargeable_weight_gram > 0 && (
+                          <div className="tabular-nums">
+                            Berat Tagih: <strong>{(Number(order.chargeable_weight_gram) / 1000).toFixed(2)} kg</strong>
+                            {order.shipping_notes ? ` • Catatan Ongkir: ${order.shipping_notes}` : ''}
+                          </div>
+                        )}
 
                         {/* Kurir, Resi & Bukti Foto Resi */}
                         {(order.courier_name || order.tracking_number || order.receipt_image_url || order.status === 'shipped' || order.status === 'delivered') && (
@@ -900,34 +947,46 @@ const DashboardPage = () => {
                         )}
                       </div>
 
-                      {order.status === 'pending' && (
-                        <button
-                          onClick={() => handlePayOrder(order.id)}
-                          className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-2 active:scale-95 whitespace-nowrap self-start sm:self-auto cursor-pointer"
-                        >
-                          <CreditCard size={14} />
-                          <span>Bayar Sekarang (MidTrans)</span>
-                        </button>
-                      )}
-
-                      {order.status === 'shipped' && (
+                      <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
                         <button
                           type="button"
-                          onClick={() => handleConfirmDelivery(order.id)}
-                          disabled={isConfirmingOrder === order.id}
-                          className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-2 active:scale-95 whitespace-nowrap self-start sm:self-auto cursor-pointer"
+                          onClick={() => handleDownloadInvoice(order)}
+                          disabled={downloadingInvoiceId === order.id}
+                          className="px-3.5 py-2 bg-white hover:bg-cobalt-soft border border-outline-variant hover:border-cobalt-blue text-deep-navy rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap disabled:opacity-60"
                         >
-                          <CheckCircle2 size={15} />
-                          <span>{isConfirmingOrder === order.id ? 'Mengkonfirmasi...' : 'Pesanan Sudah Sampai / Selesai'}</span>
+                          <FileDown size={14} className="text-cobalt-blue" />
+                          <span>{downloadingInvoiceId === order.id ? 'Mengunduh...' : 'Download Invoice (PDF)'}</span>
                         </button>
-                      )}
 
-                      {order.status === 'delivered' && (
-                        <span className="px-4 py-2 bg-emerald-50 text-emerald-700 border border-emerald-200/80 rounded-xl text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto shadow-2xs">
-                          <CheckCircle2 size={15} className="text-emerald-600" />
-                          <span>Pesanan Telah Diterima</span>
-                        </span>
-                      )}
+                        {order.status === 'pending' && (
+                          <button
+                            onClick={() => handlePayOrder(order.id)}
+                            className="px-4 py-2 bg-wholesale-tertiary hover:bg-wholesale-orange text-white rounded-lg text-xs font-semibold transition-colors shadow-sm flex items-center gap-1.5 whitespace-nowrap"
+                          >
+                            <CreditCard size={14} />
+                            <span>Bayar Sekarang (Midtrans)</span>
+                          </button>
+                        )}
+
+                        {order.status === 'shipped' && (
+                          <button
+                            type="button"
+                            onClick={() => handleConfirmDelivery(order.id)}
+                            disabled={isConfirmingOrder === order.id}
+                            className="px-4 py-2 bg-sni-success hover:opacity-90 disabled:opacity-60 text-white rounded-lg text-xs font-semibold transition-opacity shadow-sm flex items-center gap-1.5 whitespace-nowrap"
+                          >
+                            <CheckCircle2 size={14} />
+                            <span>{isConfirmingOrder === order.id ? 'Mengkonfirmasi...' : 'Pesanan Sudah Sampai'}</span>
+                          </button>
+                        )}
+
+                        {order.status === 'delivered' && (
+                          <span className="px-3 py-2 bg-sni-surface text-sni-text rounded-lg text-xs font-semibold flex items-center gap-1.5">
+                            <CheckCircle2 size={14} />
+                            <span>Diterima</span>
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
                 );

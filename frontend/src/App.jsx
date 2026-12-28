@@ -61,7 +61,7 @@ function App() {
                 <ConfirmProvider>
                   <Router>
                     <ScrollToTop />
-                    <div className="min-h-screen flex flex-col bg-[#FAFAFA] text-slate-900 selection:bg-slate-900 selection:text-white">
+                    <div className="min-h-screen flex flex-col bg-canvas text-deep-navy selection:bg-cobalt-blue selection:text-white">
                       <Navbar />
                       <CartDrawer />
                       <ErrorBoundary fallback={null}>

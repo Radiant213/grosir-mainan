@@ -53,13 +53,20 @@ class AdminPanelProvider extends PanelProvider
             ->navigationGroups([
                 'Penjualan & Transaksi',
                 'Katalog Produk',
+                'Konten & Tampilan',
                 'Pengguna & Ulasan',
                 'Laporan & Analisis',
+                'Pengaturan Sistem',
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
+            ->resources([
+                \App\Filament\Cms\Resources\Banners\BannerResource::class,
+                \App\Filament\Cms\Resources\Pages\PageResource::class,
+            ])
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->pages([
                 Dashboard::class,
+                \App\Filament\Cms\Pages\SiteSettings::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
             ->widgets([])

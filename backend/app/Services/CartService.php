@@ -10,6 +10,12 @@ use Illuminate\Support\Facades\DB;
 
 class CartService
 {
+    public function __construct(
+        protected ?PricingService $pricingService = null,
+    ) {
+        $this->pricingService ??= app(PricingService::class);
+    }
+
     /**
      * Get or create cart for user.
      */
@@ -24,7 +30,7 @@ class CartService
     public function addItem(int $userId, int $productId, int $quantity = 1, ?int $variantId = null): CartItem
     {
         $cart = $this->getOrCreateCart($userId);
-        $product = Product::findOrFail($productId);
+        $product = Product::with('priceTiers')->findOrFail($productId);
 
         if (!$product->is_active) {
             throw new \Exception('Produk tidak tersedia.');
@@ -53,11 +59,13 @@ class CartService
             if ($newQty > $maxStock) {
                 throw new \Exception("Stok tidak mencukupi. Tersedia: {$maxStock}");
             }
+            $this->pricingService->validateQuantityForMoq($product, $newQty);
             $cartItem->update(['quantity' => $newQty]);
         } else {
             if ($quantity > $maxStock) {
                 throw new \Exception("Stok tidak mencukupi. Tersedia: {$maxStock}");
             }
+            $this->pricingService->validateQuantityForMoq($product, $quantity);
             $cartItem = CartItem::create([
                 'cart_id' => $cart->id,
                 'product_id' => $productId,
@@ -66,7 +74,7 @@ class CartService
             ]);
         }
 
-        return $cartItem->load(['product.primaryImage', 'variant']);
+        return $cartItem->load(['product.primaryImage', 'product.priceTiers', 'variant']);
     }
 
     /**
@@ -75,12 +83,14 @@ class CartService
     public function updateItem(int $userId, int $cartItemId, int $quantity): CartItem
     {
         $cart = $this->getOrCreateCart($userId);
-        $cartItem = CartItem::where('cart_id', $cart->id)
+        $cartItem = CartItem::with(['product.priceTiers', 'variant'])
+            ->where('cart_id', $cart->id)
             ->where('id', $cartItemId)
             ->firstOrFail();
 
-        if ($quantity > $cartItem->product->stock) {
-            throw new \Exception("Stok tidak mencukupi. Tersedia: {$cartItem->product->stock}");
+        $maxStock = $cartItem->variant ? $cartItem->variant->stock : $cartItem->product->stock;
+        if ($quantity > $maxStock) {
+            throw new \Exception("Stok tidak mencukupi. Tersedia: {$maxStock}");
         }
 
         if ($quantity <= 0) {
@@ -88,8 +98,10 @@ class CartService
             return $cartItem;
         }
 
+        $this->pricingService->validateQuantityForMoq($cartItem->product, $quantity);
+
         $cartItem->update(['quantity' => $quantity]);
-        return $cartItem->load('product.primaryImage');
+        return $cartItem->load(['product.primaryImage', 'product.priceTiers', 'variant']);
     }
 
     /**
@@ -120,7 +132,13 @@ class CartService
     public function getCartWithItems(int $userId): ?Cart
     {
         return Cart::where('user_id', $userId)
-            ->with(['items.product.primaryImage', 'items.product.images', 'items.product.category', 'items.variant'])
+            ->with([
+                'items.product.primaryImage',
+                'items.product.images',
+                'items.product.category',
+                'items.product.priceTiers',
+                'items.variant',
+            ])
             ->first();
     }
 }

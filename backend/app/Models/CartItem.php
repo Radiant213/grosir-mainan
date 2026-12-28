@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['cart_id', 'product_id', 'variant_id', 'quantity'])]
 class CartItem extends Model
 {
-    protected $appends = ['subtotal'];
+    protected $appends = ['unit_price', 'subtotal'];
 
     public function cart(): BelongsTo
     {
@@ -26,9 +26,21 @@ class CartItem extends Model
         return $this->belongsTo(ProductVariant::class, 'variant_id');
     }
 
+    public function getUnitPriceAttribute(): float
+    {
+        if (! $this->product) {
+            return 0.0;
+        }
+
+        return app(\App\Services\PricingService::class)->getEffectiveUnitPrice(
+            $this->product,
+            (int) $this->quantity,
+            $this->variant
+        );
+    }
+
     public function getSubtotalAttribute(): float
     {
-        $unitPrice = $this->variant?->effective_price ?? $this->product?->effective_price ?? 0;
-        return (float) ($unitPrice * $this->quantity);
+        return (float) ($this->unit_price * $this->quantity);
     }
 }

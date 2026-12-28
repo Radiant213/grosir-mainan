@@ -5,19 +5,26 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Cms\HomepageSection;
 use App\Models\Product;
+use App\Services\PricingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ProductController extends Controller
 {
+    public function __construct(
+        protected PricingService $pricingService
+    ) {}
+
     /**
      * List products with search, filter, and sort.
      */
     public function index(Request $request): JsonResponse
     {
+        $user = $request->user('sanctum') ?? $request->user();
+
         $query = Product::query()
             ->active()
-            ->with(['primaryImage', 'category'])
+            ->with(['primaryImage', 'category', 'priceTiers'])
             ->withCount('wishlists');
 
         // Search
@@ -33,6 +40,14 @@ class ProductController extends Controller
 
         if ($request->has('is_featured')) {
             $query->featured();
+        }
+
+        if ($request->filled('age_range')) {
+            $query->where('age_range', $request->input('age_range'));
+        }
+
+        if ($request->filled('is_sni') && filter_var($request->input('is_sni'), FILTER_VALIDATE_BOOLEAN)) {
+            $query->where('is_sni', true);
         }
 
         // Sort & Relevance Ranking
@@ -59,18 +74,16 @@ class ProductController extends Controller
         $perPage = min((int) $request->input('per_page', 12), 50);
         $products = $query->paginate($perPage);
 
-        // If user is authenticated, check wishlist status
-        if ($request->user()) {
-            $wishlistedIds = $request->user()
-                ->wishlists()
-                ->pluck('product_id')
-                ->toArray();
+        $wishlistedIds = $user
+            ? $user->wishlists()->pluck('product_id')->toArray()
+            : [];
 
-            $products->getCollection()->transform(function ($product) use ($wishlistedIds) {
+        $products->getCollection()->transform(function ($product) use ($user, $wishlistedIds) {
+            if ($user) {
                 $product->is_wishlisted = in_array($product->id, $wishlistedIds);
-                return $product;
-            });
-        }
+            }
+            return $this->pricingService->applyWholesaleVisibility($product, $user);
+        });
 
         return response()->json($products);
     }
@@ -80,11 +93,14 @@ class ProductController extends Controller
      */
     public function show(Request $request, string $slug): JsonResponse
     {
+        $user = $request->user('sanctum') ?? $request->user();
+
         $product = Product::where('slug', $slug)
             ->active()
             ->with([
                 'images',
                 'variants' => fn($q) => $q->where('is_active', true)->orderBy('sort_order'),
+                'priceTiers',
                 'category',
                 'reviews' => fn($q) => $q->with('user')->latest()->take(10),
             ])
@@ -93,21 +109,24 @@ class ProductController extends Controller
 
         // Check wishlist status for authenticated user
         $product->is_wishlisted = false;
-        if ($request->user()) {
-            $product->is_wishlisted = $request->user()
+        if ($user) {
+            $product->is_wishlisted = $user
                 ->wishlists()
                 ->where('product_id', $product->id)
                 ->exists();
         }
 
+        $this->pricingService->applyWholesaleVisibility($product, $user);
+
         // Get related products (same category)
         $relatedProducts = Product::where('category_id', $product->category_id)
             ->where('id', '!=', $product->id)
             ->active()
-            ->with('primaryImage')
+            ->with(['primaryImage', 'priceTiers'])
             ->inRandomOrder()
             ->take(8)
-            ->get();
+            ->get()
+            ->map(fn ($related) => $this->pricingService->applyWholesaleVisibility($related, $user));
 
         return response()->json([
             'product' => $product,
@@ -119,8 +138,9 @@ class ProductController extends Controller
      * Get featured products for homepage.
      * Supports manual product pinning configured from CMS Atur Beranda.
      */
-    public function featured(): JsonResponse
+    public function featured(Request $request): JsonResponse
     {
+        $user = $request->user('sanctum') ?? $request->user();
         $showcase = HomepageSection::where('type', 'product_showcase')->first();
         $config = $showcase?->config ?? [];
         $selectionMode = $config['selection_mode'] ?? 'auto';
@@ -129,10 +149,11 @@ class ProductController extends Controller
         if ($selectionMode === 'manual' && !empty($pinnedIds) && is_array($pinnedIds)) {
             $products = Product::whereIn('id', $pinnedIds)
                 ->active()
-                ->with(['primaryImage', 'category'])
+                ->with(['primaryImage', 'category', 'priceTiers'])
                 ->get()
                 ->sortBy(fn ($p) => array_search($p->id, $pinnedIds))
-                ->values();
+                ->values()
+                ->map(fn ($p) => $this->pricingService->applyWholesaleVisibility($p, $user));
 
             if ($products->isNotEmpty()) {
                 return response()->json(['data' => $products]);
@@ -146,18 +167,20 @@ class ProductController extends Controller
 
         $products = Product::active()
             ->featured()
-            ->with(['primaryImage', 'category'])
+            ->with(['primaryImage', 'category', 'priceTiers'])
             ->orderBy('total_sold', 'desc')
             ->take($limit)
             ->get();
 
         if ($products->isEmpty()) {
             $products = Product::active()
-                ->with(['primaryImage', 'category'])
+                ->with(['primaryImage', 'category', 'priceTiers'])
                 ->orderBy('total_sold', 'desc')
                 ->take($limit)
                 ->get();
         }
+
+        $products = $products->map(fn ($p) => $this->pricingService->applyWholesaleVisibility($p, $user));
 
         return response()->json(['data' => $products]);
     }
@@ -165,13 +188,15 @@ class ProductController extends Controller
     /**
      * Get best selling products.
      */
-    public function bestSellers(): JsonResponse
+    public function bestSellers(Request $request): JsonResponse
     {
+        $user = $request->user('sanctum') ?? $request->user();
         $products = Product::active()
-            ->with('primaryImage')
+            ->with(['primaryImage', 'priceTiers'])
             ->orderBy('total_sold', 'desc')
             ->take(8)
-            ->get();
+            ->get()
+            ->map(fn ($p) => $this->pricingService->applyWholesaleVisibility($p, $user));
 
         return response()->json(['data' => $products]);
     }
@@ -179,13 +204,15 @@ class ProductController extends Controller
     /**
      * Get new arrivals.
      */
-    public function newArrivals(): JsonResponse
+    public function newArrivals(Request $request): JsonResponse
     {
+        $user = $request->user('sanctum') ?? $request->user();
         $products = Product::active()
-            ->with('primaryImage')
+            ->with(['primaryImage', 'priceTiers'])
             ->latest()
             ->take(8)
-            ->get();
+            ->get()
+            ->map(fn ($p) => $this->pricingService->applyWholesaleVisibility($p, $user));
 
         return response()->json(['data' => $products]);
     }

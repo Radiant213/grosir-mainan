@@ -3,11 +3,14 @@
 namespace App\Filament\Resources\Orders\Tables;
 
 use App\Models\Order;
+use App\Services\OrderService;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -27,8 +30,8 @@ class OrdersTable
                     ->weight('bold')
                     ->copyable()
                     ->copyMessage('Nomor pesanan disalin!')
-                    ->description(fn (Order $record): string => $record->items->count() . ' produk dipesan')
-                    ->label('No. Pesanan'),
+                    ->description(fn (Order $record): string => trim(($record->invoice_number ? $record->invoice_number . ' • ' : '') . $record->items->count() . ' produk'))
+                    ->label('No. Pesanan / Invoice'),
 
                 TextColumn::make('shipping_name')
                     ->searchable()
@@ -44,6 +47,7 @@ class OrdersTable
                 TextColumn::make('status')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
+                        'awaiting_shipping_quote' => 'info',
                         'pending' => 'warning',
                         'paid' => 'success',
                         'processing' => 'info',
@@ -51,6 +55,16 @@ class OrdersTable
                         'delivered' => 'success',
                         'cancelled' => 'danger',
                         default => 'gray',
+                    })
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'awaiting_shipping_quote' => 'Menunggu Ongkir Kargo',
+                        'pending' => 'Pending',
+                        'paid' => 'Paid',
+                        'processing' => 'Processing',
+                        'shipped' => 'Shipped',
+                        'delivered' => 'Delivered',
+                        'cancelled' => 'Cancelled',
+                        default => $state,
                     })
                     ->label('Status Pesanan'),
 
@@ -78,6 +92,7 @@ class OrdersTable
                 SelectFilter::make('status')
                     ->label('Filter Status')
                     ->options([
+                        'awaiting_shipping_quote' => 'Menunggu Ongkir Kargo',
                         'pending' => 'Pending',
                         'paid' => 'Paid',
                         'processing' => 'Processing',
@@ -88,6 +103,52 @@ class OrdersTable
             ])
             ->recordActions([
                 ActionGroup::make([
+                    Action::make('set_cargo_quote')
+                        ->label('Tetapkan Ongkir Kargo & Kirim Invoice')
+                        ->icon('heroicon-m-calculator')
+                        ->color('warning')
+                        ->visible(fn (Order $record): bool => $record->status === 'awaiting_shipping_quote')
+                        ->modalHeading('Tetapkan Ongkir Kargo & Kirim Invoice')
+                        ->modalDescription('Masukkan ekspedisi kargo, nominal ongkir final, dan catatan. Status otomatis berubah ke Pending dan email invoice dikirim ke pembeli.')
+                        ->modalSubmitActionLabel('Simpan & Kirim Invoice')
+                        ->form([
+                            TextInput::make('courier_name')
+                                ->label('Nama Ekspedisi / Kargo')
+                                ->placeholder('Contoh: Indah Cargo / JNE JTR / Sentral Cargo')
+                                ->required(),
+                            TextInput::make('shipping_cost')
+                                ->label('Nominal Ongkir Final')
+                                ->numeric()
+                                ->minValue(0)
+                                ->prefix('Rp')
+                                ->required(),
+                            Textarea::make('shipping_notes')
+                                ->label('Catatan Ongkir / Pengiriman (Opsional)')
+                                ->rows(2)
+                                ->placeholder('Contoh: Packing kayu termasuk, estimasi tiba 4-6 hari kerja'),
+                        ])
+                        ->action(function (array $data, Order $record, OrderService $orderService) {
+                            $orderService->setCargoShippingQuote(
+                                $record,
+                                (string) $data['courier_name'],
+                                (float) $data['shipping_cost'],
+                                $data['shipping_notes'] ?? null
+                            );
+
+                            Notification::make()
+                                ->title('Ongkir Kargo Ditetapkan')
+                                ->body("Invoice #{$record->invoice_number} siap dibayar dan notifikasi email telah dikirim.")
+                                ->success()
+                                ->send();
+                        }),
+
+                    Action::make('download_invoice_pdf')
+                        ->label('Download Invoice PDF')
+                        ->icon('heroicon-m-document-arrow-down')
+                        ->color('success')
+                        ->url(fn (Order $record): string => route('admin.orders.invoice-pdf', $record))
+                        ->openUrlInNewTab(),
+
                     Action::make('print_invoice')
                         ->label('Cetak Invoice')
                         ->icon('heroicon-m-printer')

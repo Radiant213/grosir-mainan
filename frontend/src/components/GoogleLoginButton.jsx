@@ -111,13 +111,13 @@ const GoogleLoginButton = ({ onError, onSuccess }) => {
 
       if (onSuccess) onSuccess(res);
 
-      // If user is admin or editor, redirect to their panel
-      if (res?.user?.role === 'admin' || res?.user?.role === 'content_editor' || res?.redirect_url) {
+      // If user is admin, redirect to unified admin panel
+      if (res?.user?.role === 'admin' || res?.redirect_url) {
         if (res?.redirect_url) {
           window.location.href = res.redirect_url;
           return;
         }
-        window.location.href = res?.user?.role === 'content_editor' ? '/cms' : '/admin';
+        window.location.href = '/admin';
         return;
       }
 

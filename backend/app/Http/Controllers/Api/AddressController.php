@@ -27,6 +27,7 @@ class AddressController extends Controller
             'address_line' => 'required|string',
             'city' => 'required|string|max:100',
             'postal_code' => 'required|string|max:10',
+            'area_id' => 'nullable|string|max:100',
             'is_primary' => 'boolean',
             'notes' => 'nullable|string|max:255',
         ]);
@@ -63,6 +64,7 @@ class AddressController extends Controller
             'address_line' => 'sometimes|required|string',
             'city' => 'sometimes|required|string|max:100',
             'postal_code' => 'sometimes|required|string|max:10',
+            'area_id' => 'nullable|string|max:100',
             'is_primary' => 'boolean',
             'notes' => 'nullable|string|max:255',
         ]);

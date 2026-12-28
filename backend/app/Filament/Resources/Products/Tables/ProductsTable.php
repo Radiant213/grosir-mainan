@@ -52,6 +52,30 @@ class ProductsTable
                     ->sortable()
                     ->label('Harga Promo'),
 
+                TextColumn::make('moq')
+                    ->numeric()
+                    ->sortable()
+                    ->suffix(' pcs')
+                    ->toggleable()
+                    ->label('MOQ'),
+
+                TextColumn::make('pcs_per_carton')
+                    ->numeric()
+                    ->placeholder('-')
+                    ->suffix(' pcs')
+                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->label('Isi/Karton'),
+
+                TextColumn::make('age_range')
+                    ->placeholder('-')
+                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->label('Usia'),
+
+                ToggleColumn::make('is_sni')
+                    ->label('SNI')
+                    ->onColor('success')
+                    ->toggleable(),
+
                 TextColumn::make('stock')
                     ->numeric()
                     ->sortable()

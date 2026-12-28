@@ -8,6 +8,10 @@ Route::get('/', function () {
     return redirect('/admin');
 });
 
+// Redirect legacy /cms bookmarks to unified /admin panel
+Route::redirect('/cms', '/admin');
+Route::get('/cms/{any}', fn () => redirect('/admin'))->where('any', '.*');
+
 Route::get('/auth/google/callback', function () {
     try {
         /** @var \Laravel\Socialite\Two\AbstractProvider $driver */
@@ -46,11 +50,6 @@ Route::get('/auth/google/callback', function () {
             return redirect('/admin');
         }
 
-        if ($user->role === 'content_editor') {
-            \Illuminate\Support\Facades\Auth::login($user);
-            return redirect('/cms');
-        }
-
         $frontendUrl = config('app.frontend_url');
         return redirect("{$frontendUrl}/login?token={$token}&oauth=success");
     } catch (\Exception $e) {
@@ -73,21 +72,18 @@ Route::middleware(['web'])->group(function () {
         }
 
         $user = User::find($data['user_id']);
-        if (! $user) {
+        if (! $user || ! $user->isAdmin()) {
             return redirect('/');
         }
 
         \Illuminate\Support\Facades\Auth::guard('web')->login($user);
         $request->session()->regenerate();
 
-        if (($data['panel'] ?? 'admin') === 'cms') {
-            return redirect('/cms');
-        }
-
         return redirect('/admin');
     })->name('auth.panel-sso');
 
     Route::get('/admin/orders/{order}/invoice', [\App\Http\Controllers\Admin\ReportPrintController::class, 'invoice'])->name('admin.orders.invoice');
+    Route::get('/admin/orders/{order}/invoice-pdf', [\App\Http\Controllers\Admin\ReportPrintController::class, 'invoicePdf'])->name('admin.orders.invoice-pdf');
     Route::get('/admin/reports/print/sales', [\App\Http\Controllers\Admin\ReportPrintController::class, 'salesReport'])->name('admin.reports.print.sales');
     Route::get('/admin/reports/print/inventory', [\App\Http\Controllers\Admin\ReportPrintController::class, 'inventoryReport'])->name('admin.reports.print.inventory');
 });

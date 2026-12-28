@@ -70,7 +70,10 @@ class OrderController extends Controller
             'shipping_city' => 'nullable|string|max:100',
             'shipping_postal_code' => 'nullable|string|max:10',
             'shipping_cost' => 'nullable|numeric|min:0',
+            'shipping_mode' => 'nullable|string|in:auto_courier,manual_cargo_quote',
+            'courier_name' => 'nullable|string|max:100',
             'notes' => 'nullable|string|max:500',
+            'shipping_notes' => 'nullable|string|max:1000',
         ]);
 
         try {
@@ -134,5 +137,17 @@ class OrderController extends Controller
             'message' => 'Terima kasih, pesanan telah berhasil dikonfirmasi diterima.',
             'order' => $order,
         ]);
+    }
+
+    /**
+     * Download formal B2B Invoice PDF for the authenticated owner's order.
+     */
+    public function downloadInvoicePdf(Request $request, int $id, \App\Services\InvoicePdfService $pdfService)
+    {
+        $order = Order::where('user_id', $request->user()->id)
+            ->where('id', $id)
+            ->firstOrFail();
+
+        return $pdfService->download($order);
     }
 }

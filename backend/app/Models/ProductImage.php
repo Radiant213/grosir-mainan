@@ -45,11 +45,14 @@ class ProductImage extends Model
 
         // Online image URL, Google link, Pinterest, or Data URI: resolve and cache locally
         if (str_starts_with($clean, 'http://') || str_starts_with($clean, 'https://') || str_starts_with($clean, 'data:image/')) {
-            $this->attributes['image_path'] = \App\Services\MediaUrlService::processImageUrl($clean);
+            $resolved = \App\Services\MediaUrlService::processImageUrl($clean);
+            $this->attributes['image_path'] = $resolved
+                ? \App\Services\MediaUrlService::convertToWebp($resolved)
+                : null;
             return;
         }
 
-        $this->attributes['image_path'] = $clean;
+        $this->attributes['image_path'] = \App\Services\MediaUrlService::convertToWebp($clean);
     }
 
     public function getIsVideoAttribute(): bool

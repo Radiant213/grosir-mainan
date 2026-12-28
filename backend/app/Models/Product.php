@@ -14,6 +14,8 @@ use Illuminate\Support\Str;
     'category_id', 'name', 'slug', 'description', 'short_description', 'specifications',
     'video_path', 'video_source_type',
     'price', 'sale_price', 'stock', 'sku', 'weight',
+    'is_sni', 'sni_number', 'age_range', 'moq', 'qty_step', 'pcs_per_carton',
+    'weight_gram', 'length_cm', 'width_cm', 'height_cm',
     'is_active', 'is_featured', 'avg_rating', 'total_reviews', 'total_sold',
 ])]
 class Product extends Model
@@ -29,6 +31,14 @@ class Product extends Model
             'sale_price' => 'decimal:2',
             'avg_rating' => 'decimal:2',
             'weight' => 'decimal:2',
+            'is_sni' => 'boolean',
+            'moq' => 'integer',
+            'qty_step' => 'integer',
+            'pcs_per_carton' => 'integer',
+            'weight_gram' => 'integer',
+            'length_cm' => 'decimal:2',
+            'width_cm' => 'decimal:2',
+            'height_cm' => 'decimal:2',
             'specifications' => 'array',
             'is_active' => 'boolean',
             'is_featured' => 'boolean',
@@ -141,6 +151,16 @@ class Product extends Model
     public function variants(): HasMany
     {
         return $this->hasMany(ProductVariant::class)->orderBy('sort_order');
+    }
+
+    public function priceTiers(): HasMany
+    {
+        return $this->hasMany(ProductPriceTier::class)->orderBy('min_qty');
+    }
+
+    public function getUnitPriceForQty(int $quantity, ?ProductVariant $variant = null): float
+    {
+        return app(\App\Services\PricingService::class)->getEffectiveUnitPrice($this, $quantity, $variant);
     }
 
     public function reviews(): HasMany

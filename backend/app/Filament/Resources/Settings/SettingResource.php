@@ -22,7 +22,9 @@ class SettingResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'Pengaturan Sistem';
 
-    protected static ?string $navigationLabel = 'Pengaturan Toko';
+    protected static ?string $navigationLabel = 'Semua Pengaturan (Lanjutan)';
+
+    protected static ?int $navigationSort = 2;
 
     protected static ?string $recordTitleAttribute = 'label';
 

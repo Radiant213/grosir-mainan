@@ -25,6 +25,25 @@ export const ordersApi = {
     const response = await apiClient.post(`/orders/${id}/confirm-delivery`);
     return response.data;
   },
+
+  downloadInvoicePdf: async (id, filename = null) => {
+    const response = await apiClient.get(`/orders/${id}/invoice-pdf`, {
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'application/pdf' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const safeName = filename || `Invoice-Order-${id}.pdf`;
+    link.href = url;
+    link.setAttribute('download', safeName.endsWith('.pdf') ? safeName : `${safeName}.pdf`);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+
+    return blob;
+  },
 };
 
 export default ordersApi;

@@ -47,12 +47,10 @@ const LoginPage = () => {
     try {
       const res = await login({ email, password });
       
-      // If admin or content editor, redirect with SSO directly to their panel
-      const role = res?.user?.role;
-      if (role === 'admin' || role === 'content_editor') {
-        const panel = role === 'content_editor' ? 'cms' : 'admin';
+      // If admin, redirect with SSO directly to the unified /admin panel
+      if (res?.user?.role === 'admin') {
         try {
-          const ssoRes = await authApi.getPanelLink(panel);
+          const ssoRes = await authApi.getPanelLink('admin');
           if (ssoRes?.data?.url) {
             window.location.href = ssoRes.data.url;
             return;
@@ -60,7 +58,7 @@ const LoginPage = () => {
         } catch (ssoErr) {
           console.error('SSO error, fallback to direct panel:', ssoErr);
         }
-        window.location.href = panel === 'cms' ? '/cms' : '/admin';
+        window.location.href = '/admin';
         return;
       }
 
@@ -108,7 +106,7 @@ const LoginPage = () => {
           <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block text-center">
             {t('auth_demo_title')}
           </span>
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className="grid grid-cols-2 gap-1.5">
             <button
               type="button"
               onClick={() => fillDemoAccount('budi@example.com', 'password')}
@@ -116,14 +114,6 @@ const LoginPage = () => {
               title="Customer: budi@example.com / password"
             >
               Customer
-            </button>
-            <button
-              type="button"
-              onClick={() => fillDemoAccount('cms@radiantcode.web.id', 'password')}
-              className="px-2 py-2 bg-indigo-50 border border-indigo-200 hover:border-indigo-400 rounded-xl text-[11px] font-bold text-indigo-800 text-center transition-colors shadow-2xs cursor-pointer truncate"
-              title="CMS: cms@radiantcode.web.id / password"
-            >
-              CMS Editor
             </button>
             <button
               type="button"

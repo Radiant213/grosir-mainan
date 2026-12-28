@@ -1,54 +1,127 @@
+name: grosir-mainan
+
 services:
-  app:
+  grosir-app:
     build:
       context: .
       dockerfile: docker/php/Dockerfile
-    container_name: ecommerce-app
+    image: grosir-mainan-app:latest
+    container_name: grosir-app
     restart: unless-stopped
     working_dir: /var/www/backend
+    environment:
+      DB_CONNECTION: ${DB_CONNECTION:-mariadb}
+      DB_HOST: ${DB_HOST:-grosir-db}
+      DB_PORT: ${DB_PORT:-3306}
+      CACHE_STORE: ${CACHE_STORE:-redis}
+      SESSION_DRIVER: ${SESSION_DRIVER:-redis}
+      QUEUE_CONNECTION: ${QUEUE_CONNECTION:-redis}
+      REDIS_CLIENT: ${REDIS_CLIENT:-phpredis}
+      REDIS_HOST: ${REDIS_HOST:-grosir-valkey}
+      REDIS_PORT: ${REDIS_PORT:-6379}
     volumes:
       - ./backend:/var/www/backend
       - ./frontend:/var/www/frontend
     depends_on:
-      - db
+      grosir-db:
+        condition: service_healthy
+      grosir-valkey:
+        condition: service_healthy
     networks:
-      - ecommerce-net
+      - grosir-net
 
-  web:
-    image: nginx:alpine
-    container_name: ecommerce-web
+  grosir-worker:
+    image: grosir-mainan-app:latest
+    container_name: grosir-worker
     restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
+    working_dir: /var/www/backend
+    command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--max-time=3600"]
+    environment:
+      DB_CONNECTION: ${DB_CONNECTION:-mariadb}
+      DB_HOST: ${DB_HOST:-grosir-db}
+      DB_PORT: ${DB_PORT:-3306}
+      CACHE_STORE: ${CACHE_STORE:-redis}
+      SESSION_DRIVER: ${SESSION_DRIVER:-redis}
+      QUEUE_CONNECTION: ${QUEUE_CONNECTION:-redis}
+      REDIS_CLIENT: ${REDIS_CLIENT:-phpredis}
+      REDIS_HOST: ${REDIS_HOST:-grosir-valkey}
+      REDIS_PORT: ${REDIS_PORT:-6379}
     volumes:
       - ./backend:/var/www/backend
-      - ./frontend/dist:/var/www/frontend/dist
-      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
-      - /etc/letsencrypt:/etc/letsencrypt:ro
     depends_on:
-      - app
+      grosir-db:
+        condition: service_healthy
+      grosir-valkey:
+        condition: service_healthy
+      grosir-app:
+        condition: service_started
     networks:
-      - ecommerce-net
+      - grosir-net
 
-  db:
+  grosir-web:
+    image: nginx:alpine
+    container_name: grosir-web
+    restart: unless-stopped
+    # Host ports 80 & 443 are owned by /var/www/reverse-proxy.
+    # Bind only to loopback; override format: 127.0.0.1:<port>:80
+    ports:
+      - "${APP_HTTP_PORT:-127.0.0.1:8085:80}"
+    volumes:
+      - ./backend:/var/www/backend
+      - ./frontend/dist:/var/www/frontend/dist:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - grosir-app
+    networks:
+      - grosir-net
+    # Optional: attach to host reverse-proxy external Docker network when deploying
+    # networks:
+    #   - grosir-net
+    #   - proxy-net
+
+  grosir-db:
     image: mariadb:11
-    container_name: ecommerce-db
+    container_name: grosir-db
     restart: unless-stopped
     environment:
-      MYSQL_DATABASE: ${DB_DATABASE:-ecommerce_db}
-      MYSQL_USER: ${DB_USERNAME:-ecommerce_user}
-      MYSQL_PASSWORD: ${DB_PASSWORD:-ecommerce_secret_password}
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_secret_password}
+      MYSQL_DATABASE: ${DB_DATABASE:-grosir_mainan_db}
+      MYSQL_USER: ${DB_USERNAME:-grosir_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-grosir_secret_password}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-grosir_root_secret_password}
     volumes:
-      - db_data:/var/lib/mysql
+      - grosir_db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
     networks:
-      - ecommerce-net
+      - grosir-net
+
+  grosir-valkey:
+    image: valkey/valkey:8-alpine
+    container_name: grosir-valkey
+    restart: unless-stopped
+    command: ["valkey-server", "--appendonly", "yes", "--maxmemory", "512mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - grosir_valkey_data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - grosir-net
 
 volumes:
-  db_data:
+  grosir_db_data:
+    driver: local
+  grosir_valkey_data:
     driver: local
 
 networks:
-  ecommerce-net:
+  grosir-net:
     driver: bridge
+  # proxy-net:
+  #   external: true

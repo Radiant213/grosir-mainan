@@ -176,12 +176,10 @@ class SocialAuthController extends Controller
 
             $token = $user->createToken('google-oauth-token')->plainTextToken;
 
-            // Redirect admin to Filament
+            // Redirect admin to unified Filament panel
             $redirectUrl = null;
             if ($user->role === 'admin') {
                 $redirectUrl = config('app.url') . '/admin';
-            } elseif ($user->role === 'content_editor') {
-                $redirectUrl = config('app.url') . '/cms';
             }
 
             return response()->json([

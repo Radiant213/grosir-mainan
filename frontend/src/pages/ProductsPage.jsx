@@ -1,82 +1,102 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
-import { SlidersHorizontal, X, Star, ChevronDown, Check, ArrowUpDown, Sparkles } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useSearchParams, useLocation, useNavigate, Link } from 'react-router-dom';
+import {
+  SlidersHorizontal,
+  X,
+  LayoutGrid,
+  Table2,
+  ShieldCheck,
+  ShoppingBag,
+  ShoppingCart,
+  Lock,
+  Zap,
+} from 'lucide-react';
 import productsApi from '@shared/api/products';
 import categoriesApi from '@shared/api/categories';
-import { useLanguage } from '@shared/context/LanguageContext';
+import settingsApi from '@shared/api/settings';
+import { useCart } from '@shared/context/CartContext';
+import { useAuth } from '@shared/context/AuthContext';
+import { formatCurrency } from '@shared/utils/formatCurrency';
+import {
+  getProductTiers,
+  getAppliedTierForQty,
+  getEffectiveUnitPriceForQty,
+} from '@shared/utils/wholesalePrice';
 import ProductCard from '../components/ProductCard';
+import CatalogDownloadButton from '../components/CatalogDownloadButton';
+import { useToast } from '../components/Toast';
+
+const AGE_OPTIONS = ['0-2 Tahun', '3-5 Tahun', '6-8 Tahun', '6+ Tahun', '8+ Tahun', 'Semua Usia'];
+
+const SORT_OPTIONS = [
+  { label: 'Terbaru', value: 'created_at_desc', sortBy: 'created_at', sortDir: 'desc' },
+  { label: 'Harga Terendah', value: 'price_asc', sortBy: 'price', sortDir: 'asc' },
+  { label: 'Harga Tertinggi', value: 'price_desc', sortBy: 'price', sortDir: 'desc' },
+  { label: 'Terlaris', value: 'total_sold_desc', sortBy: 'total_sold', sortDir: 'desc' },
+];
+
+const FALLBACK_IMG = 'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?auto=format&fit=crop&w=160&q=80';
 
 const ProductsPage = () => {
-  const { t } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
-
-  const SORT_OPTIONS = [
-    { label: t('prod_sort_latest'), value: 'created_at_desc', sortBy: 'created_at', sortDir: 'desc' },
-    { label: t('prod_sort_price_low'), value: 'price_asc', sortBy: 'price', sortDir: 'asc' },
-    { label: t('prod_sort_price_high'), value: 'price_desc', sortBy: 'price', sortDir: 'desc' },
-    { label: t('prod_sort_rating'), value: 'avg_rating_desc', sortBy: 'avg_rating', sortDir: 'desc' },
-  ];
+  const { addToCart, setIsDrawerOpen } = useCart();
+  const { isAuthenticated } = useAuth();
+  const { addToast } = useToast();
 
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [publicSettings, setPublicSettings] = useState({ enable_catalog_download: true });
   const [pagination, setPagination] = useState({ current_page: 1, last_page: 1, total: 0 });
   const [isLoading, setIsLoading] = useState(true);
-  const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
 
-  // Custom Dropdown State
-  const [isSortDropdownOpen, setIsSortDropdownOpen] = useState(false);
-  const sortDropdownRef = useRef(null);
+  // Quick Order quantities map: { [productId]: qty }
+  const [quickQtys, setQuickQtys] = useState({});
+  const [isBulkAdding, setIsBulkAdding] = useState(false);
 
-  // Filter states initialized from URL params
+  // Filter values from URL
+  const viewMode = searchParams.get('view') === 'table' ? 'table' : 'grid';
   const categoryId = searchParams.get('category_id') || '';
   const search = searchParams.get('search') || '';
+  const ageRange = searchParams.get('age_range') || '';
+  const isSniOnly = searchParams.get('is_sni') === '1';
   const minPrice = searchParams.get('min_price') || '';
   const maxPrice = searchParams.get('max_price') || '';
-  const minRating = searchParams.get('min_rating') || '';
-  const isFeatured = searchParams.get('is_featured') || '';
   const sortBy = searchParams.get('sort_by') || 'created_at';
   const sortDir = searchParams.get('sort_dir') || 'desc';
-  const page = searchParams.get('page') || 1;
+  const page = Number(searchParams.get('page') || 1);
 
-  // Local filter form state
   const [localMinPrice, setLocalMinPrice] = useState(minPrice);
   const [localMaxPrice, setLocalMaxPrice] = useState(maxPrice);
 
-  // Outside click listener for sort dropdown
   useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (sortDropdownRef.current && !sortDropdownRef.current.contains(e.target)) {
-        setIsSortDropdownOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  useEffect(() => {
-    categoriesApi.getCategories().then((cats) => setCategories(cats || []));
+    categoriesApi.getCategories().then((cats) => setCategories(cats || [])).catch(() => {});
+    settingsApi
+      .getPublicSettings()
+      .then((s) => {
+        if (s) setPublicSettings((prev) => ({ ...prev, ...s }));
+      })
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
     const fetchProducts = async () => {
       setIsLoading(true);
       try {
-        const params = {
+        const res = await productsApi.getProducts({
           category_id: categoryId || undefined,
           search: search || undefined,
+          age_range: ageRange || undefined,
+          is_sni: isSniOnly ? 1 : undefined,
           min_price: minPrice || undefined,
           max_price: maxPrice || undefined,
-          min_rating: minRating || undefined,
-          is_featured: isFeatured ? 1 : undefined,
           sort_by: sortBy,
           sort_dir: sortDir,
           page,
-          per_page: 12,
-        };
-
-        const res = await productsApi.getProducts(params);
+          per_page: viewMode === 'table' ? 24 : 12,
+        });
         setProducts(res.data || []);
         setPagination({
           current_page: res.current_page || 1,
@@ -92,331 +112,568 @@ const ProductsPage = () => {
 
     fetchProducts();
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [location.search, categoryId, search, minPrice, maxPrice, minRating, isFeatured, sortBy, sortDir, page]);
+  }, [location.search, categoryId, search, ageRange, isSniOnly, minPrice, maxPrice, sortBy, sortDir, page, viewMode]);
 
   const updateFilters = (updates) => {
-    const nextParams = new URLSearchParams(searchParams);
-    Object.entries(updates).forEach(([key, val]) => {
-      if (val === null || val === undefined || val === '') {
-        nextParams.delete(key);
-      } else {
-        nextParams.set(key, val);
-      }
+    const next = new URLSearchParams(searchParams);
+    Object.entries(updates).forEach(([k, v]) => {
+      if (v === null || v === undefined || v === '') next.delete(k);
+      else next.set(k, String(v));
     });
-    nextParams.delete('page');
-    setSearchParams(nextParams);
-  };
-
-  const handlePriceApply = (e) => {
-    e.preventDefault();
-    updateFilters({ min_price: localMinPrice, max_price: localMaxPrice });
+    if (!Object.prototype.hasOwnProperty.call(updates, 'page')) {
+      next.delete('page');
+    }
+    setSearchParams(next);
   };
 
   const clearAllFilters = () => {
     setLocalMinPrice('');
     setLocalMaxPrice('');
-    navigate('/products', { replace: true });
+    navigate(viewMode === 'table' ? '/products?view=table' : '/products', { replace: true });
   };
 
-  const currentSortOption =
-    SORT_OPTIONS.find((opt) => opt.sortBy === sortBy && opt.sortDir === sortDir) || SORT_OPTIONS[0];
+  const handleQtyChange = (productId, rawVal, maxStock) => {
+    const parsed = Math.max(0, Math.min(maxStock > 0 ? maxStock : 99999, parseInt(rawVal || '0', 10) || 0));
+    setQuickQtys((prev) => ({ ...prev, [productId]: parsed }));
+  };
 
-  const hasActiveFilters = categoryId || search || minPrice || maxPrice || minRating || isFeatured;
+  const quickSummary = useMemo(() => {
+    let totalQty = 0;
+    let totalRp = 0;
+    const selected = [];
+    for (const p of products) {
+      const qty = Number(quickQtys[p.id] || 0);
+      if (qty > 0) {
+        const unit = getEffectiveUnitPriceForQty(p, qty);
+        totalQty += qty;
+        totalRp += unit * qty;
+        selected.push({ product: p, qty, unit });
+      }
+    }
+    return { totalQty, totalRp, selected };
+  }, [products, quickQtys]);
 
-  return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12 animate-fade-in">
-      {/* Page Header */}
-      <div className="border-b border-slate-200 pb-6 mb-8 text-left">
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-          {search ? `${t('prod_search_for')} "${search}"` : t('prod_catalog_title')}
-        </h1>
-        <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          {t('prod_showing')} {pagination.total} {t('prod_catalog_subtitle')}
-        </p>
+  const handleBulkAddToCart = async () => {
+    if (quickSummary.selected.length === 0) {
+      addToast({
+        title: 'Belum Ada Jumlah Dipilih',
+        message: 'Isi kolom Jumlah (pcs) minimal pada 1 baris produk terlebih dahulu.',
+        type: 'info',
+      });
+      return;
+    }
 
-        {/* Active Filter Chips */}
+    if (!isAuthenticated) {
+      addToast({
+        title: 'Perlu Login',
+        message: 'Silakan masuk ke akun toko untuk menambahkan produk ke keranjang.',
+        type: 'error',
+      });
+      navigate('/login?redirect=/products?view=table');
+      return;
+    }
+
+    setIsBulkAdding(true);
+    let successCount = 0;
+    const errors = [];
+    const clearedIds = {};
+
+    try {
+      for (const row of quickSummary.selected) {
+        try {
+          await addToCart(row.product.id, row.qty);
+          successCount++;
+          clearedIds[row.product.id] = 0;
+        } catch (err) {
+          errors.push(`${row.product.name}: ${err.message || 'Gagal ditambahkan'}`);
+        }
+      }
+
+      if (Object.keys(clearedIds).length > 0) {
+        setQuickQtys((prev) => ({ ...prev, ...clearedIds }));
+      }
+
+      if (successCount > 0) {
+        addToast({
+          title: `${successCount} SKU Masuk Keranjang`,
+          message:
+            errors.length > 0
+              ? `Sebagian gagal: ${errors.join(' • ')}`
+              : 'Harga grosir bertingkat otomatis diterapkan pada keranjang Anda.',
+          type: errors.length > 0 ? 'info' : 'success',
+        });
+        setIsDrawerOpen(true);
+      } else if (errors.length > 0) {
+        addToast({
+          title: 'Gagal Menambahkan ke Keranjang',
+          message: errors.join(' • '),
+          type: 'error',
+        });
+      }
+    } finally {
+      setIsBulkAdding(false);
+    }
+  };
+
+  const hasActiveFilters = Boolean(categoryId || search || ageRange || isSniOnly || minPrice || maxPrice);
+  const enableCatalogDownload = Boolean(publicSettings.enable_catalog_download ?? true);
+  const enforceMoq = Boolean(publicSettings.enforce_moq ?? false);
+
+  const renderFilterControls = () => (
+    <div className="space-y-5 text-left">
+      <div className="flex items-center justify-between pb-3 border-b border-outline-variant">
+        <span className="text-base font-semibold text-deep-navy">Filter Katalog</span>
         {hasActiveFilters && (
-          <div className="flex flex-wrap items-center gap-2 mt-4 pt-3.5 border-t border-slate-100">
-            <span className="text-xs text-slate-400 font-bold">Filter:</span>
-            {search && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 text-white rounded-xl text-xs font-bold shadow-xs">
-                "{search}"
-                <button onClick={() => updateFilters({ search: '' })} className="hover:text-red-300">
-                  <X size={13} />
-                </button>
-              </span>
-            )}
-            {categoryId && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-800 text-white rounded-xl text-xs font-bold shadow-xs">
-                {categories.find((c) => String(c.id) === String(categoryId))?.name}
-                <button onClick={() => updateFilters({ category_id: '' })} className="hover:text-emerald-200">
-                  <X size={13} />
-                </button>
-              </span>
-            )}
-            {(minPrice || maxPrice) && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 text-white rounded-xl text-xs font-bold shadow-xs">
-                Rp {minPrice || 0} - Rp {maxPrice || '∞'}
-                <button onClick={() => updateFilters({ min_price: '', max_price: '' })} className="hover:text-red-300">
-                  <X size={13} />
-                </button>
-              </span>
-            )}
-            {minRating && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-500 text-slate-950 rounded-xl text-xs font-bold shadow-xs">
-                {minRating}+ Stars
-                <button onClick={() => updateFilters({ min_rating: '' })} className="hover:text-slate-900">
-                  <X size={13} />
-                </button>
-              </span>
-            )}
-            {isFeatured === '1' && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-900 text-white rounded-xl text-xs font-bold shadow-xs">
-                {t('prod_sort_featured')}
-                <button onClick={() => updateFilters({ is_featured: '' })} className="hover:text-indigo-200">
-                  <X size={13} />
-                </button>
-              </span>
-            )}
-            <button
-              onClick={clearAllFilters}
-              className="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-xl text-xs font-bold transition-all active:scale-95 shadow-xs flex items-center gap-1"
-            >
-              <X size={13} />
-              <span>{t('prod_filter_reset')}</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={clearAllFilters}
+            className="text-xs font-semibold text-cobalt-blue hover:underline"
+          >
+            Reset
+          </button>
         )}
       </div>
 
-      {/* Main Grid: Sidebar Filters (Desktop) + Products Area */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        {/* Desktop Sidebar Filters */}
-        <aside className="hidden lg:block space-y-6 text-left">
-          {/* Category Filter */}
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs space-y-3">
-            <h3 className="text-xs uppercase font-extrabold tracking-wider text-slate-900">
-              {t('prod_all_categories')}
-            </h3>
-            <ul className="space-y-1 text-xs font-medium">
-              <li>
-                <button
-                  onClick={() => updateFilters({ category_id: '' })}
-                  className={`w-full text-left py-2 px-3 rounded-xl transition-all ${
-                    !categoryId
-                      ? 'font-extrabold text-white bg-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                  }`}
-                >
-                  {t('prod_all_categories')}
-                </button>
-              </li>
-              {categories.map((cat) => {
-                const isSelected = String(categoryId) === String(cat.id);
-                return (
-                  <li key={cat.id}>
-                    <button
-                      onClick={() => updateFilters({ category_id: cat.id })}
-                      className={`w-full text-left py-2 px-3 rounded-xl flex items-center justify-between transition-all ${
-                        isSelected
-                          ? 'font-extrabold text-white bg-slate-900 shadow-xs'
-                          : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                      }`}
-                    >
-                      <span>{cat.name}</span>
-                      <span
-                        className={`text-[10px] px-1.5 py-0.5 rounded-md ${
-                          isSelected ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-500'
-                        }`}
-                      >
-                        {cat.active_products_count}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+      {/* SNI Toggle */}
+      <label className="flex items-center justify-between p-3 rounded-lg bg-surface-low border border-outline-variant cursor-pointer">
+        <div>
+          <p className="text-sm font-semibold text-deep-navy flex items-center gap-1.5">
+            <ShieldCheck size={14} className="text-sni-success" />
+            Sertifikasi SNI
+          </p>
+          <p className="text-xs text-on-surface-variant">Hanya produk ber-SNI</p>
+        </div>
+        <input
+          type="checkbox"
+          checked={isSniOnly}
+          onChange={(e) => updateFilters({ is_sni: e.target.checked ? '1' : '' })}
+          className="h-5 w-5 rounded border-outline-variant text-cobalt-blue focus:ring-cobalt-blue"
+        />
+      </label>
 
-          {/* Price Range Filter */}
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs space-y-3">
-            <h3 className="text-xs uppercase font-extrabold tracking-wider text-slate-900">
-              {t('prod_filter_price')}
-            </h3>
-            <form onSubmit={handlePriceApply} className="space-y-2.5">
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="number"
-                  placeholder="Min"
-                  value={localMinPrice}
-                  onChange={(e) => setLocalMinPrice(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:bg-white focus:border-slate-900 transition-colors"
-                />
-                <input
-                  type="number"
-                  placeholder="Max"
-                  value={localMaxPrice}
-                  onChange={(e) => setLocalMaxPrice(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:bg-white focus:border-slate-900 transition-colors"
-                />
-              </div>
+      {/* Kategori */}
+      <div className="space-y-2">
+        <p className="text-sm font-semibold text-deep-navy">Kategori</p>
+        <div className="space-y-1">
+          <button
+            type="button"
+            onClick={() => updateFilters({ category_id: '' })}
+            className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
+              !categoryId
+                ? 'bg-cobalt-soft text-cobalt-dark font-semibold'
+                : 'text-on-surface-variant hover:bg-surface-low'
+            }`}
+          >
+            Semua Kategori
+          </button>
+          {categories.map((cat) => {
+            const active = String(categoryId) === String(cat.id);
+            return (
               <button
-                type="submit"
-                className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-all shadow-xs active:scale-95"
+                key={cat.id}
+                type="button"
+                onClick={() => updateFilters({ category_id: active ? '' : cat.id })}
+                className={`w-full text-left px-3 py-2 rounded-lg text-sm flex items-center justify-between transition-colors ${
+                  active
+                    ? 'bg-cobalt-soft text-cobalt-dark font-semibold'
+                    : 'text-on-surface-variant hover:bg-surface-low'
+                }`}
               >
-                {t('prod_filter_btn')}
+                <span className="truncate">{cat.name}</span>
+                <span className="text-xs tabular-nums text-outline ml-2">
+                  {cat.active_products_count ?? 0}
+                </span>
               </button>
-            </form>
-          </div>
+            );
+          })}
+        </div>
+      </div>
 
-          {/* Rating Filter */}
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs space-y-3">
-            <h3 className="text-xs uppercase font-extrabold tracking-wider text-slate-900">
-              {t('card_rating')}
-            </h3>
-            <div className="space-y-1.5">
-              {[4, 3, 2].map((r) => {
-                const isSelected = String(minRating) === String(r);
-                return (
-                  <button
-                    key={r}
-                    onClick={() => updateFilters({ min_rating: isSelected ? '' : r })}
-                    className={`w-full text-left py-2 px-3 rounded-xl flex items-center justify-between text-xs transition-all ${
-                      isSelected
-                        ? 'font-extrabold bg-slate-900 text-white shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                    }`}
-                  >
-                    <div className="flex items-center gap-1.5">
-                      <div className="flex text-amber-400">
-                        {[...Array(5)].map((_, i) => (
-                          <Star
-                            key={i}
-                            size={12}
-                            className={i < r ? 'fill-amber-400' : isSelected ? 'text-slate-700' : 'text-slate-200'}
-                          />
-                        ))}
-                      </div>
-                      <span>{r}+ Stars</span>
-                    </div>
-                    {isSelected && <Check size={14} className="text-emerald-400" />}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+      {/* Rentang Usia */}
+      <div className="space-y-2">
+        <p className="text-sm font-semibold text-deep-navy">Rentang Usia</p>
+        <div className="flex flex-wrap gap-1.5">
+          {AGE_OPTIONS.map((age) => {
+            const active = ageRange === age;
+            return (
+              <button
+                key={age}
+                type="button"
+                onClick={() => updateFilters({ age_range: active ? '' : age })}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+                  active
+                    ? 'bg-cobalt-blue text-white border-cobalt-blue'
+                    : 'bg-white text-on-surface-variant border-outline-variant hover:border-cobalt-blue'
+                }`}
+              >
+                {age}
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
-          {/* Featured Only */}
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs">
-            <label className="flex items-center gap-2.5 cursor-pointer text-xs font-bold text-slate-800">
-              <input
-                type="checkbox"
-                checked={isFeatured === '1'}
-                onChange={(e) => updateFilters({ is_featured: e.target.checked ? '1' : '' })}
-                className="w-4 h-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
-              />
-              <span>{t('tab_featured')}</span>
-            </label>
+      {/* Rentang Harga */}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          updateFilters({ min_price: localMinPrice, max_price: localMaxPrice });
+        }}
+        className="space-y-2"
+      >
+        <p className="text-sm font-semibold text-deep-navy">Rentang Harga (Rp)</p>
+        <div className="grid grid-cols-2 gap-2 tabular-nums">
+          <input
+            type="number"
+            min="0"
+            placeholder="Min"
+            value={localMinPrice}
+            onChange={(e) => setLocalMinPrice(e.target.value)}
+            className="w-full px-2.5 py-2 rounded-lg border border-outline-variant text-xs focus:border-cobalt-blue focus:outline-none"
+          />
+          <input
+            type="number"
+            min="0"
+            placeholder="Max"
+            value={localMaxPrice}
+            onChange={(e) => setLocalMaxPrice(e.target.value)}
+            className="w-full px-2.5 py-2 rounded-lg border border-outline-variant text-xs focus:border-cobalt-blue focus:outline-none"
+          />
+        </div>
+        <button
+          type="submit"
+          className="w-full py-2 rounded-lg bg-deep-navy hover:bg-cobalt-dark text-white text-xs font-semibold transition-colors"
+        >
+          Terapkan Harga
+        </button>
+      </form>
+    </div>
+  );
+
+  return (
+    <div className={`max-w-7xl mx-auto px-4 sm:px-6 py-6 ${viewMode === 'table' ? 'pb-28' : 'pb-16'} animate-fade-in`}>
+      {/* Header & Controls */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6 text-left">
+        <div>
+          <nav className="flex items-center gap-1.5 text-xs text-on-surface-variant mb-1">
+            <Link to="/" className="hover:text-cobalt-blue">Beranda</Link>
+            <span>/</span>
+            <span className="text-deep-navy font-medium">Katalog Produk Grosir</span>
+          </nav>
+          <h1 className="text-[26px] sm:text-[28px] font-bold text-deep-navy tracking-tight">
+            {search ? `Hasil untuk "${search}"` : 'Katalog Grosir Mainan SNI'}
+          </h1>
+          <p className="text-xs text-on-surface-variant mt-0.5 tabular-nums">
+            Menampilkan {products.length} dari {pagination.total} SKU
+            {enforceMoq ? ' • Wajib MOQ aktif' : ' • Bisa beli satuan (MOQ fleksibel)'}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          {enableCatalogDownload && <CatalogDownloadButton />}
+
+          {/* View Toggle */}
+          <div className="inline-flex items-center p-1 rounded-lg bg-white border border-outline-variant shadow-xs">
+            <button
+              type="button"
+              onClick={() => updateFilters({ view: 'grid' })}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                viewMode === 'grid'
+                  ? 'bg-cobalt-blue text-white'
+                  : 'text-on-surface-variant hover:text-deep-navy'
+              }`}
+            >
+              <LayoutGrid size={14} />
+              <span>Tampilan Grid</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => updateFilters({ view: 'table' })}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                viewMode === 'table'
+                  ? 'bg-cobalt-blue text-white'
+                  : 'text-on-surface-variant hover:text-deep-navy'
+              }`}
+            >
+              <Table2 size={14} />
+              <span>Mode Order Cepat</span>
+            </button>
           </div>
+        </div>
+      </div>
+
+      {/* Main Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Desktop Sidebar */}
+        <aside className="hidden lg:block lg:col-span-3 bg-white border border-outline-variant rounded-xl p-5 shadow-xs">
+          {renderFilterControls()}
         </aside>
 
-        {/* Product Catalog Area */}
-        <div className="lg:col-span-3">
-          {/* Top Bar with Custom Dropdown */}
-          <div className="flex items-center justify-between bg-white border border-slate-200/90 rounded-2xl p-3.5 mb-6 shadow-xs">
-            {/* Mobile filter toggle */}
-            <button
-              onClick={() => setIsFilterDrawerOpen(!isFilterDrawerOpen)}
-              className="lg:hidden inline-flex items-center gap-2 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl transition-all active:scale-95"
-            >
-              <SlidersHorizontal size={14} />
-              <span>{t('prod_filter_btn')}</span>
-            </button>
-
-            <span className="hidden sm:inline text-xs text-slate-500 font-medium">
-              {t('prod_showing')} <strong className="text-slate-900">{pagination.total}</strong>
-            </span>
-
-            {/* Custom Modern Dropdown Component */}
-            <div className="relative ml-auto" ref={sortDropdownRef}>
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-400 font-bold hidden sm:inline">{t('prod_sort_by')}</span>
+        {/* Mobile Filter Drawer */}
+        {isFilterOpen && (
+          <div className="fixed inset-0 z-50 lg:hidden flex">
+            <div className="fixed inset-0 bg-deep-navy/45" onClick={() => setIsFilterOpen(false)} />
+            <div className="relative w-80 max-w-[85vw] bg-white h-full overflow-y-auto p-5 shadow-2xl">
+              <div className="flex justify-end mb-2">
                 <button
                   type="button"
-                  onClick={() => setIsSortDropdownOpen(!isSortDropdownOpen)}
-                  className="px-4 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 inline-flex items-center gap-2 transition-all active:scale-95 shadow-xs"
+                  onClick={() => setIsFilterOpen(false)}
+                  className="p-1.5 rounded-lg border border-outline-variant"
                 >
-                  <ArrowUpDown size={13} className="text-slate-500" />
-                  <span>{currentSortOption.label}</span>
-                  <ChevronDown
-                    size={14}
-                    className={`text-slate-400 transition-transform duration-200 ${
-                      isSortDropdownOpen ? 'rotate-180' : ''
-                    }`}
-                  />
+                  <X size={16} />
                 </button>
               </div>
+              {renderFilterControls()}
+            </div>
+          </div>
+        )}
 
-              {/* Animated Custom Dropdown Menu */}
-              {isSortDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-2xl border border-slate-200/90 py-2 z-30 animate-fade-in divide-y divide-slate-100 text-left">
-                  <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    {t('prod_sort_by')}
-                  </div>
-                  <div className="py-1">
-                    {SORT_OPTIONS.map((option) => {
-                      const isSelected = option.sortBy === sortBy && option.sortDir === sortDir;
-                      return (
-                        <button
-                          key={option.value}
-                          onClick={() => {
-                            updateFilters({ sort_by: option.sortBy, sort_dir: option.sortDir });
-                            setIsSortDropdownOpen(false);
-                          }}
-                          className={`w-full px-3.5 py-2.5 text-xs font-bold text-left flex items-center justify-between transition-colors ${
-                            isSelected
-                              ? 'text-emerald-800 bg-emerald-50/60 font-extrabold'
-                              : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
-                          }`}
-                        >
-                          <span>{option.label}</span>
-                          {isSelected && <Check size={14} className="text-emerald-700" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+        {/* Catalog Content */}
+        <section className="lg:col-span-9 space-y-4">
+          {/* Toolbar */}
+          <div className="bg-white border border-outline-variant rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => setIsFilterOpen(true)}
+              className="lg:hidden inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-container text-deep-navy text-xs font-semibold"
+            >
+              <SlidersHorizontal size={14} />
+              <span>Filter</span>
+            </button>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {search && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-deep-navy text-white text-xs font-semibold">
+                  &ldquo;{search}&rdquo;
+                  <button type="button" onClick={() => updateFilters({ search: '' })}><X size={12} /></button>
+                </span>
               )}
+              {isSniOnly && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sni-surface text-sni-text text-xs font-semibold">
+                  SNI
+                  <button type="button" onClick={() => updateFilters({ is_sni: '' })}><X size={12} /></button>
+                </span>
+              )}
+              {ageRange && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-cobalt-soft text-cobalt-dark text-xs font-semibold">
+                  {ageRange}
+                  <button type="button" onClick={() => updateFilters({ age_range: '' })}><X size={12} /></button>
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 ml-auto">
+              <label className="text-xs text-outline font-semibold hidden sm:inline">Urutkan:</label>
+              <select
+                value={`${sortBy}_${sortDir}`}
+                onChange={(e) => {
+                  const found = SORT_OPTIONS.find((o) => o.value === e.target.value);
+                  if (found) updateFilters({ sort_by: found.sortBy, sort_dir: found.sortDir });
+                }}
+                className="px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-low text-xs font-semibold text-deep-navy focus:border-cobalt-blue focus:outline-none"
+              >
+                {SORT_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                ))}
+              </select>
             </div>
           </div>
 
-          {/* Product Grid */}
           {isLoading ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-6">
-              {[...Array(6)].map((_, i) => (
-                <div key={i} className="animate-shimmer rounded-2xl p-4 h-80" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {[1, 2, 3, 4, 5, 6].map((n) => (
+                <div key={n} className="animate-shimmer rounded-xl h-80" />
               ))}
             </div>
           ) : products.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded-3xl p-12 text-center shadow-xs">
-              <div className="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 mx-auto mb-3 shadow-inner">
-                <SlidersHorizontal size={24} />
-              </div>
-              <h3 className="text-base font-bold text-slate-900">
-                {t('prod_empty_title')}
-              </h3>
-              <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                {t('prod_empty_desc')}
+            <div className="bg-white border border-outline-variant rounded-xl p-12 text-center space-y-3">
+              <SlidersHorizontal size={28} className="text-outline mx-auto" />
+              <h3 className="text-base font-bold text-deep-navy">Produk Tidak Ditemukan</h3>
+              <p className="text-sm text-on-surface-variant max-w-sm mx-auto">
+                Coba ubah filter kategori, usia, atau kata kunci pencarian SKU.
               </p>
               <button
+                type="button"
                 onClick={clearAllFilters}
-                className="mt-5 px-6 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-all shadow-md active:scale-95"
+                className="px-5 py-2 rounded-lg bg-cobalt-blue text-white text-sm font-semibold"
               >
-                {t('prod_filter_reset')}
+                Reset Semua Filter
               </button>
             </div>
+          ) : viewMode === 'table' ? (
+            /* Mode Order Cepat (Tabel Grosir) */
+            <div className="bg-white border border-outline-variant rounded-xl shadow-xs overflow-hidden text-left">
+              <div className="px-4 py-3 bg-cobalt-soft border-b border-outline-variant flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-sm font-semibold text-cobalt-dark">
+                  <Zap size={16} className="text-cobalt-blue shrink-0" />
+                  <span>Ketik jumlah pcs per SKU untuk menghitung harga grosir bertingkat otomatis</span>
+                </div>
+                <span className="text-xs font-medium text-cobalt-dark tabular-nums">
+                  {products.length} SKU
+                </span>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-surface-low border-b border-outline-variant text-xs font-semibold text-on-surface-variant">
+                      <th className="px-4 py-3">Produk &amp; SKU</th>
+                      <th className="px-4 py-3">Harga Bertingkat</th>
+                      <th className="px-4 py-3 text-right">Stok</th>
+                      <th className="px-4 py-3 text-right">Jumlah (pcs)</th>
+                      <th className="px-4 py-3 text-right">Subtotal</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-outline-variant tabular-nums">
+                    {products.map((p) => {
+                      const qty = Number(quickQtys[p.id] || 0);
+                      const isLocked = Boolean(p.wholesale_price_locked);
+                      const tiers = isLocked ? [] : getProductTiers(p, null);
+                      const appliedTier = !isLocked && qty > 0 ? getAppliedTierForQty(p, qty, null) : null;
+                      const unitPrice = getEffectiveUnitPriceForQty(p, qty || 1);
+                      const subtotal = qty * unitPrice;
+                      const basePrice = Number(p.effective_price ?? p.sale_price ?? p.price ?? 0);
+                      const img = p.primary_image?.image_path || p.thumbnail_url || FALLBACK_IMG;
+
+                      return (
+                        <tr
+                          key={p.id}
+                          className={`transition-colors ${qty > 0 ? 'bg-cobalt-soft/35' : 'hover:bg-surface-low'}`}
+                        >
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-3 min-w-[240px]">
+                              <img
+                                src={img}
+                                alt={p.name}
+                                onError={(e) => {
+                                  e.currentTarget.onerror = null;
+                                  e.currentTarget.src = FALLBACK_IMG;
+                                }}
+                                className="w-12 h-12 rounded-lg object-contain border border-outline-variant bg-white p-1 shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="font-mono text-[11px] text-on-surface-variant">
+                                    {p.sku || '-'}
+                                  </span>
+                                  {p.is_sni && (
+                                    <span className="px-1.5 py-0.5 rounded-md bg-sni-surface text-sni-text text-[10px] font-bold">
+                                      SNI
+                                    </span>
+                                  )}
+                                  {p.age_range && (
+                                    <span className="px-1.5 py-0.5 rounded-md bg-surface-container text-on-surface-variant text-[10px] font-semibold">
+                                      {p.age_range}
+                                    </span>
+                                  )}
+                                </div>
+                                <Link
+                                  to={`/products/${p.slug}`}
+                                  className="text-sm font-semibold text-deep-navy hover:text-cobalt-blue line-clamp-1"
+                                >
+                                  {p.name}
+                                </Link>
+                                <p className="text-[11px] text-on-surface-variant">
+                                  Min. {p.moq ?? 1} pcs
+                                  {p.pcs_per_carton ? ` • Isi ${p.pcs_per_carton} pcs/dus` : ''}
+                                </p>
+                              </div>
+                            </div>
+                          </td>
+
+                          <td className="px-4 py-3 min-w-[160px]">
+                            {isLocked ? (
+                              <div className="space-y-0.5 text-xs">
+                                <p className="font-semibold text-deep-navy">{formatCurrency(basePrice)}</p>
+                                <Link to="/login" className="inline-flex items-center gap-1 text-[11px] text-amber-text font-semibold hover:underline">
+                                  <Lock size={10} /> Login utk harga grosir
+                                </Link>
+                              </div>
+                            ) : tiers.length === 0 ? (
+                              <span className="text-xs font-semibold text-deep-navy">
+                                {formatCurrency(basePrice)}/pcs
+                              </span>
+                            ) : (
+                              <div className="flex flex-col gap-0.5 text-xs">
+                                <span
+                                  className={
+                                    qty > 0 && !appliedTier
+                                      ? 'font-bold text-cobalt-blue'
+                                      : 'text-on-surface-variant'
+                                  }
+                                >
+                                  1–{Math.max(1, Number(tiers[0].min_qty) - 1)}: {formatCurrency(basePrice)}
+                                </span>
+                                {tiers.map((tier, tIdx) => {
+                                  const nextTier = tiers[tIdx + 1];
+                                  const label = nextTier
+                                    ? `${tier.min_qty}–${Number(nextTier.min_qty) - 1}`
+                                    : `${tier.min_qty}+`;
+                                  const isActive = appliedTier && Number(appliedTier.min_qty) === Number(tier.min_qty);
+                                  return (
+                                    <span
+                                      key={tier.id || tIdx}
+                                      className={
+                                        isActive
+                                          ? 'font-bold text-cobalt-blue bg-cobalt-soft px-1.5 py-0.5 rounded-md inline-block w-fit'
+                                          : 'text-on-surface-variant'
+                                      }
+                                    >
+                                      {label}: {formatCurrency(tier.price)}
+                                    </span>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </td>
+
+                          <td className="px-4 py-3 text-right whitespace-nowrap">
+                            <span
+                              className={`text-xs font-semibold ${
+                                p.stock <= 0
+                                  ? 'text-red-600'
+                                  : p.stock <= 10
+                                    ? 'text-amber-text'
+                                    : 'text-sni-success'
+                              }`}
+                            >
+                              {p.stock <= 0 ? 'Habis' : `${p.stock} pcs`}
+                            </span>
+                          </td>
+
+                          <td className="px-4 py-3 text-right">
+                            <input
+                              type="number"
+                              min="0"
+                              max={p.stock || 0}
+                              disabled={p.stock <= 0}
+                              value={qty === 0 ? '' : qty}
+                              placeholder="0"
+                              onChange={(e) => handleQtyChange(p.id, e.target.value, p.stock)}
+                              aria-label={`Jumlah ${p.name}`}
+                              className="w-24 text-right px-2.5 py-1.5 rounded-lg border border-outline-variant bg-white text-sm font-semibold text-deep-navy focus:border-cobalt-blue focus:ring-2 focus:ring-cobalt-soft focus:outline-none tabular-nums disabled:bg-surface-container"
+                            />
+                          </td>
+
+                          <td className="px-4 py-3 text-right whitespace-nowrap">
+                            <span
+                              className={`text-sm font-bold ${
+                                qty > 0 ? 'text-deep-navy' : 'text-outline'
+                              }`}
+                            >
+                              {formatCurrency(subtotal)}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-6">
+            /* Grid View */
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
               {products.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
@@ -425,22 +682,19 @@ const ProductsPage = () => {
 
           {/* Pagination */}
           {pagination.last_page > 1 && (
-            <div className="mt-12 flex items-center justify-center gap-2">
+            <div className="pt-6 flex items-center justify-center gap-2 tabular-nums">
               {[...Array(pagination.last_page)].map((_, idx) => {
                 const pageNum = idx + 1;
-                const isActive = Number(page) === pageNum;
+                const active = page === pageNum;
                 return (
                   <button
                     key={pageNum}
-                    onClick={() => {
-                      const nextParams = new URLSearchParams(searchParams);
-                      nextParams.set('page', pageNum);
-                      setSearchParams(nextParams);
-                    }}
-                    className={`w-10 h-10 rounded-xl text-xs font-extrabold transition-all active:scale-95 ${
-                      isActive
-                        ? 'bg-slate-900 text-white shadow-md'
-                        : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-400 shadow-xs'
+                    type="button"
+                    onClick={() => updateFilters({ page: pageNum })}
+                    className={`w-9 h-9 rounded-lg text-xs font-semibold transition-colors ${
+                      active
+                        ? 'bg-cobalt-blue text-white'
+                        : 'bg-white border border-outline-variant text-deep-navy hover:border-cobalt-blue'
                     }`}
                   >
                     {pageNum}
@@ -449,8 +703,37 @@ const ProductsPage = () => {
               })}
             </div>
           )}
-        </div>
+        </section>
       </div>
+
+      {/* Sticky Bottom Quick Order Bar */}
+      {viewMode === 'table' && (
+        <div className="fixed bottom-0 inset-x-0 z-40 bg-deep-navy text-white border-t border-slate-700 shadow-xl">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 tabular-nums">
+            <div className="flex items-center gap-3 text-left">
+              <ShoppingBag size={22} className="text-wholesale-amber shrink-0" />
+              <div>
+                <p className="text-base sm:text-lg font-bold leading-tight">
+                  Total {quickSummary.totalQty} pcs • {formatCurrency(quickSummary.totalRp)}
+                </p>
+                <p className="text-xs text-slate-300">
+                  {quickSummary.selected.length} SKU dipilih • Harga grosir otomatis diterapkan
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              disabled={isBulkAdding || quickSummary.totalQty === 0}
+              onClick={handleBulkAddToCart}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-wholesale-tertiary hover:bg-wholesale-orange disabled:bg-slate-600 text-white text-sm font-semibold transition-colors shadow-sm"
+            >
+              <ShoppingCart size={16} />
+              <span>{isBulkAdding ? 'Memasukkan...' : 'Masukkan Semua ke Keranjang'}</span>
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -25,6 +25,14 @@ class PaymentController extends Controller
             ->with(['items', 'user', 'payment'])
             ->firstOrFail();
 
+        // Block Snap token generation while cargo shipping cost awaits admin confirmation
+        if ($order->status === 'awaiting_shipping_quote') {
+            return response()->json([
+                'message' => 'Ongkir kargo masih menunggu konfirmasi admin. Silakan tunggu invoice final sebelum membayar.',
+                'order' => $order,
+            ], 422);
+        }
+
         // First, check if already settled in Midtrans
         if ($order->status === 'pending') {
             $order = $this->midtransService->syncOrderStatus($order);

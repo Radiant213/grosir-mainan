@@ -13,11 +13,21 @@ import {
   MessageSquarePlus,
   Copy,
   Check,
+  Package,
+  Scale,
+  Lock,
 } from 'lucide-react';
 import productsApi from '@shared/api/products';
 import reviewsApi from '@shared/api/reviews';
+import settingsApi from '@shared/api/settings';
 import { formatCurrency } from '@shared/utils/formatCurrency';
 import { formatDate } from '@shared/utils/formatDate';
+import {
+  getProductTiers,
+  getAppliedTierForQty,
+  getEffectiveUnitPriceForQty,
+  calculateVolumetricWeightGram,
+} from '@shared/utils/wholesalePrice';
 import { useCart } from '@shared/context/CartContext';
 import { useWishlist } from '@shared/context/WishlistContext';
 import { useAuth } from '@shared/context/AuthContext';
@@ -56,6 +66,16 @@ const ProductDetailPage = () => {
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState('description');
   const [isLoading, setIsLoading] = useState(true);
+  const [publicSettings, setPublicSettings] = useState({ enforce_moq: false });
+
+  useEffect(() => {
+    settingsApi
+      .getPublicSettings()
+      .then((s) => {
+        if (s) setPublicSettings((prev) => ({ ...prev, ...s }));
+      })
+      .catch(() => {});
+  }, []);
 
   // Review submission state
   const [ratingInput, setRatingInput] = useState(5);
@@ -209,9 +229,23 @@ const ProductDetailPage = () => {
     }
   };
 
-  const currentPrice = selectedVariant
+  const isWholesaleLocked = Boolean(product?.wholesale_price_locked);
+  const productTiers = useMemo(
+    () => (isWholesaleLocked ? [] : getProductTiers(product, selectedVariant?.id ?? null)),
+    [product, selectedVariant, isWholesaleLocked]
+  );
+  const appliedTier = useMemo(
+    () => (isWholesaleLocked ? null : getAppliedTierForQty(product, quantity, selectedVariant?.id ?? null)),
+    [product, quantity, selectedVariant, isWholesaleLocked]
+  );
+
+  const baseUnitPrice = selectedVariant
     ? (selectedVariant.effective_price ?? (selectedVariant.sale_price ? Number(selectedVariant.sale_price) : (selectedVariant.price ? Number(selectedVariant.price) : null))) ?? (product?.effective_price || product?.sale_price || product?.price || 0)
     : (product?.effective_price || product?.sale_price || product?.price || 0);
+
+  const currentPrice = product
+    ? getEffectiveUnitPriceForQty(product, quantity, selectedVariant)
+    : baseUnitPrice;
 
   const originalPrice = selectedVariant?.price
     ? Number(selectedVariant.price)
@@ -219,6 +253,11 @@ const ProductDetailPage = () => {
 
   const hasDiscount = (selectedVariant?.sale_price && Number(selectedVariant.sale_price) < Number(selectedVariant.price)) ||
     (!selectedVariant && (product?.sale_price || discountPercent));
+
+  const volumetricGram = product ? calculateVolumetricWeightGram(product) : 0;
+  const actualWeightGram = Number(product?.weight_gram || product?.weight || 500);
+  const moq = Number(product?.moq ?? 1);
+  const enforceMoq = Boolean(publicSettings.enforce_moq ?? false);
 
   const currentStock = selectedVariant ? selectedVariant.stock : (product?.stock ?? 0);
   const isInStock = currentStock > 0;
@@ -540,71 +579,171 @@ const ProductDetailPage = () => {
         </div>
 
         {/* Right Column: Product Info & Actions */}
-        <div className="lg:col-span-5 space-y-6">
-          {/* Category & Status */}
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-widest text-slate-700 bg-slate-100 px-3 py-1 rounded-lg">
-              {product.category?.name}
-            </span>
-            <span className={`text-xs font-bold flex items-center gap-1.5 ${isInStock ? 'text-emerald-700' : 'text-red-600'}`}>
-              <CheckCircle2 size={14} />
-              {isInStock ? `${t('detail_in_stock')} (${currentStock})` : t('detail_out_of_stock')}
+        <div className="lg:col-span-5 space-y-5 text-left">
+          {/* Badges & SKU */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {product.is_sni && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sni-surface text-sni-text text-xs font-bold">
+                  <ShieldCheck size={13} />
+                  SNI{product.sni_number ? ` (${product.sni_number})` : ''}
+                </span>
+              )}
+              {product.age_range && (
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-cobalt-soft text-cobalt-dark text-xs font-semibold">
+                  Usia {product.age_range}
+                </span>
+              )}
+              {productTiers.length > 0 && (
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-amber-surface text-amber-text text-xs font-semibold">
+                  Harga Grosir
+                </span>
+              )}
+              {!product.is_sni && !product.age_range && (
+                <span className="text-xs font-bold uppercase tracking-wider text-on-surface-variant bg-surface-container px-2.5 py-0.5 rounded-md">
+                  {product.category?.name}
+                </span>
+              )}
+            </div>
+            <span className="font-mono text-xs text-on-surface-variant">
+              SKU: {selectedVariant?.sku || product.sku || '-'}
             </span>
           </div>
 
           {/* Product Title */}
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight leading-snug">
-            {product.name}
-          </h1>
-
-          {/* Rating Summary */}
-          <div className="flex items-center gap-3 text-xs text-slate-600 pb-4 border-b border-slate-100 font-medium">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('reviews');
-                document.getElementById('product-tabs-section')?.scrollIntoView({ behavior: 'smooth' });
-              }}
-              className="flex items-center gap-1.5 text-amber-600 font-bold bg-amber-50 hover:bg-amber-100 px-2 py-0.5 rounded-md border border-amber-200 transition-colors cursor-pointer"
-            >
-              <Star size={14} className="fill-amber-400 text-amber-400" />
-              <span>{Number(product.avg_rating || 5.0).toFixed(1)}</span>
-            </button>
-            <span>&bull;</span>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('reviews');
-                document.getElementById('product-tabs-section')?.scrollIntoView({ behavior: 'smooth' });
-              }}
-              className="hover:text-slate-900 underline transition-colors cursor-pointer"
-            >
-              {product.total_reviews || product.reviews?.length || 0} {t('detail_ratings_label') || 'Penilaian'}
-            </button>
-            <span>&bull;</span>
-            <span>{product.total_sold || 0} {t('detail_sold_label') || 'Terjual'}</span>
+          <div>
+            <h1 className="text-2xl sm:text-[28px] font-bold text-deep-navy tracking-tight leading-snug">
+              {product.name}
+            </h1>
+            <p className={`text-xs font-semibold mt-1 flex items-center gap-1.5 tabular-nums ${isInStock ? 'text-sni-success' : 'text-red-600'}`}>
+              <CheckCircle2 size={14} />
+              {isInStock
+                ? `Stok Gudang Tersedia: ${currentStock} pcs${
+                    product.pcs_per_carton
+                      ? ` (${Math.floor(currentStock / product.pcs_per_carton)} Karton Utuh + ${currentStock % product.pcs_per_carton} pcs)`
+                      : ''
+                  }`
+                : 'Stok Habis'}
+            </p>
           </div>
 
-          {/* Price */}
-          <div className="flex items-baseline gap-3">
-            <span className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+          {/* Rating Summary */}
+          <div className="flex items-center gap-3 text-xs text-on-surface-variant pb-3 border-b border-outline-variant font-medium">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('reviews');
+                document.getElementById('product-tabs-section')?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="flex items-center gap-1.5 text-amber-text font-bold bg-amber-surface px-2 py-0.5 rounded-md cursor-pointer"
+            >
+              <Star size={13} className="fill-wholesale-amber text-wholesale-amber" />
+              <span className="tabular-nums">{Number(product.avg_rating || 5.0).toFixed(1)}</span>
+            </button>
+            <span>&bull;</span>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('reviews');
+                document.getElementById('product-tabs-section')?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="hover:text-deep-navy underline cursor-pointer tabular-nums"
+            >
+              {product.total_reviews || product.reviews?.length || 0} Penilaian
+            </button>
+            <span>&bull;</span>
+            <span className="tabular-nums">{product.total_sold || 0} Terjual</span>
+          </div>
+
+          {/* Live Unit Price */}
+          <div className="flex flex-wrap items-baseline gap-3 tabular-nums">
+            <span className="text-3xl font-extrabold text-cobalt-blue tracking-tight">
               {formatCurrency(currentPrice)}
+              <span className="text-sm font-medium text-on-surface-variant">/pcs</span>
             </span>
-            {hasDiscount && (
-              <span className="text-sm sm:text-base text-slate-400 line-through">
+            {hasDiscount && !appliedTier && (
+              <span className="text-sm text-outline line-through">
                 {formatCurrency(originalPrice)}
               </span>
             )}
-            {selectedVariant && (
-              <span className="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold border border-slate-200">
-                {selectedVariant.name}
+            {appliedTier && (
+              <span className="text-xs px-2 py-0.5 rounded-md bg-cobalt-soft text-cobalt-dark font-semibold">
+                Tier {appliedTier.min_qty}+ pcs aktif
               </span>
             )}
           </div>
 
+          {/* Tiered Wholesale Pricing Table */}
+          {isWholesaleLocked ? (
+            <div className="border border-outline-variant rounded-xl p-4 bg-surface-low flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 text-xs text-on-surface-variant">
+                <Lock size={16} className="text-amber-text shrink-0" />
+                <span>Daftar harga grosir bertingkat khusus mitra toko terdaftar.</span>
+              </div>
+              <Link
+                to="/login"
+                className="px-3 py-1.5 rounded-lg bg-cobalt-blue text-white text-xs font-semibold shrink-0"
+              >
+                Login
+              </Link>
+            </div>
+          ) : productTiers.length > 0 ? (
+            <div className="border border-outline-variant rounded-xl overflow-hidden bg-white">
+              <div className="px-4 py-2.5 bg-surface-low border-b border-outline-variant flex items-center justify-between">
+                <span className="text-sm font-semibold text-deep-navy">Daftar Harga Bertingkat (Grosir)</span>
+                <span className="text-[11px] font-semibold text-cobalt-blue">Otomatis aktif sesuai qty</span>
+              </div>
+              <table className="w-full text-left border-collapse tabular-nums text-xs">
+                <thead>
+                  <tr className="border-b border-outline-variant bg-white text-on-surface-variant">
+                    <th className="px-4 py-2 font-semibold">Rentang Jumlah</th>
+                    <th className="px-4 py-2 font-semibold">Kategori</th>
+                    <th className="px-4 py-2 font-semibold text-right">Harga / pcs</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-outline-variant">
+                  <tr className={!appliedTier ? 'bg-cobalt-soft transition-colors' : 'transition-colors'}>
+                    <td className={`px-4 py-2.5 ${!appliedTier ? 'font-bold text-cobalt-dark' : 'text-deep-navy'}`}>
+                      1–{Math.max(1, Number(productTiers[0].min_qty) - 1)} pcs
+                    </td>
+                    <td className={`px-4 py-2.5 ${!appliedTier ? 'text-cobalt-dark font-semibold' : 'text-on-surface-variant'}`}>
+                      Ecer / Sampel{!appliedTier ? ' (Aktif)' : ''}
+                    </td>
+                    <td className={`px-4 py-2.5 text-right ${!appliedTier ? 'text-sm font-bold text-cobalt-blue' : 'font-semibold text-deep-navy'}`}>
+                      {formatCurrency(baseUnitPrice)}
+                    </td>
+                  </tr>
+                  {productTiers.map((tier, idx) => {
+                    const nextTier = productTiers[idx + 1];
+                    const rangeLabel = nextTier
+                      ? `${tier.min_qty}–${Number(nextTier.min_qty) - 1} pcs`
+                      : `${tier.min_qty}+ pcs`;
+                    const isActive = appliedTier && Number(appliedTier.min_qty) === Number(tier.min_qty);
+                    return (
+                      <tr
+                        key={tier.id || idx}
+                        className={isActive ? 'bg-cobalt-soft transition-colors' : 'transition-colors'}
+                      >
+                        <td className={`px-4 py-2.5 ${isActive ? 'font-bold text-cobalt-dark' : 'text-deep-navy'}`}>
+                          {rangeLabel}
+                        </td>
+                        <td className={`px-4 py-2.5 ${isActive ? 'text-cobalt-dark font-semibold' : 'text-on-surface-variant'}`}>
+                          Grosir {idx + 1}{isActive ? ' (Aktif)' : ''}
+                        </td>
+                        <td className={`px-4 py-2.5 text-right ${isActive ? 'text-sm font-bold text-cobalt-blue' : 'font-semibold text-deep-navy'}`}>
+                          {formatCurrency(tier.price)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+
           {/* Short Description */}
           {product.short_description && (
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
               {product.short_description}
             </p>
           )}
@@ -665,60 +804,149 @@ const ProductDetailPage = () => {
             </div>
           )}
 
-          {/* Quantity & CTA Actions */}
-          <div className="space-y-4 pt-4 border-t border-slate-100">
-            <div className="flex items-center gap-4">
-              <span className="text-xs font-bold text-slate-700">{t('detail_quantity')}:</span>
-              <div className="flex items-center border border-slate-300 rounded-xl bg-slate-50/50">
+          {/* Quantity Stepper & Subtotal Box */}
+          <div className="p-4 rounded-xl bg-surface-low border border-outline-variant space-y-3 tabular-nums">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span className="text-sm font-semibold text-deep-navy block">Jumlah Pesanan</span>
+                <span className="text-xs text-on-surface-variant">
+                  Min. order: {moq} pcs {enforceMoq ? '(wajib)' : '(fleksibel)'}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
                 <button
+                  type="button"
                   disabled={quantity <= 1 || !isInStock}
                   onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                  className="p-2.5 text-slate-600 hover:text-slate-900 disabled:opacity-30 active:scale-95"
+                  className="w-9 h-9 rounded-lg border border-outline-variant bg-white hover:bg-surface-container flex items-center justify-center disabled:opacity-40"
                 >
                   <Minus size={14} />
                 </button>
-                <span className="px-4 text-xs font-bold text-slate-900">{isInStock ? quantity : 0}</span>
+                <input
+                  type="number"
+                  min="1"
+                  max={currentStock || 1}
+                  disabled={!isInStock}
+                  value={isInStock ? quantity : 0}
+                  onChange={(e) => {
+                    const val = parseInt(e.target.value || '1', 10) || 1;
+                    setQuantity(Math.max(1, Math.min(currentStock || 1, val)));
+                  }}
+                  aria-label="Jumlah pcs"
+                  className="w-20 h-9 text-center rounded-lg border border-outline-variant bg-white text-sm font-bold text-deep-navy focus:border-cobalt-blue focus:outline-none"
+                />
                 <button
+                  type="button"
                   disabled={quantity >= currentStock || !isInStock}
                   onClick={() => setQuantity(Math.min(currentStock, quantity + 1))}
-                  className="p-2.5 text-slate-600 hover:text-slate-900 disabled:opacity-30 active:scale-95"
+                  className="w-9 h-9 rounded-lg border border-outline-variant bg-white hover:bg-surface-container flex items-center justify-center disabled:opacity-40"
                 >
                   <Plus size={14} />
                 </button>
               </div>
-              <span className="text-xs text-slate-500">
-                {t('detail_in_stock')}: {currentStock}
+            </div>
+
+            {/* Quick Preset Buttons */}
+            <div className="flex flex-wrap gap-1.5">
+              {moq > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setQuantity(Math.min(currentStock || moq, moq))}
+                  className="px-2.5 py-1 rounded-md bg-white border border-outline-variant hover:border-cobalt-blue text-xs font-semibold text-deep-navy"
+                >
+                  {moq} pcs (MOQ)
+                </button>
+              )}
+              {productTiers.map((tier, idx) => (
+                <button
+                  key={tier.id || idx}
+                  type="button"
+                  onClick={() => setQuantity(Math.min(currentStock || Number(tier.min_qty), Number(tier.min_qty)))}
+                  className="px-2.5 py-1 rounded-md bg-white border border-outline-variant hover:border-cobalt-blue text-xs font-semibold text-deep-navy"
+                >
+                  {tier.min_qty} pcs
+                </button>
+              ))}
+              {product.pcs_per_carton > 0 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setQuantity(Math.min(currentStock || product.pcs_per_carton, product.pcs_per_carton))
+                  }
+                  className="px-2.5 py-1 rounded-md bg-cobalt-soft border border-cobalt-blue/30 text-xs font-semibold text-cobalt-dark"
+                >
+                  1 Karton ({product.pcs_per_carton} pcs)
+                </button>
+              )}
+            </div>
+
+            <div className="pt-2.5 border-t border-outline-variant flex items-baseline justify-between">
+              <span className="text-xs text-on-surface-variant">
+                {quantity} pcs × {formatCurrency(currentPrice)}/pcs
+              </span>
+              <span className="text-xl font-bold text-cobalt-blue">
+                {formatCurrency(currentPrice * quantity)}
               </span>
             </div>
+          </div>
 
-            <div className="fixed sm:static bottom-0 left-0 right-0 p-4 sm:p-0 bg-white sm:bg-transparent border-t border-slate-200 sm:border-0 z-50 sm:z-auto shadow-[0_-10px_30px_-15px_rgba(0,0,0,0.2)] sm:shadow-none flex items-center gap-2 sm:gap-3 pt-3 sm:pt-2">
-              <button
-                onClick={handleAddToCart}
-                disabled={!isInStock}
-                className="flex-1 py-3.5 px-4 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-300 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-md transition-all active:scale-95 cursor-pointer disabled:cursor-not-allowed"
-              >
-                <ShoppingCart size={16} />
-                <span>{t('card_add_cart')}</span>
-              </button>
-
-              <button
-                onClick={handleBuyNow}
-                disabled={!isInStock}
-                className="flex-1 py-3.5 px-4 bg-emerald-800 hover:bg-emerald-700 disabled:bg-slate-300 text-white font-bold text-xs rounded-xl text-center shadow-md transition-all active:scale-95 cursor-pointer disabled:cursor-not-allowed"
-              >
-                {t('hero_buy_now')}
-              </button>
-
-              <button
-                onClick={handleWishlistClick}
-                className={`p-3.5 border rounded-xl transition-all active:scale-90 cursor-pointer ${
-                  wishlisted ? 'border-red-300 bg-red-50 text-red-500' : 'border-slate-200 hover:bg-slate-50 text-slate-700'
-                }`}
-                title="Wishlist"
-              >
-                <Heart size={18} className={wishlisted ? 'fill-red-500 text-red-500 animate-pop' : ''} />
-              </button>
+          {/* Carton & Volumetric Info */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 tabular-nums">
+            <div className="p-3 rounded-lg border border-outline-variant bg-white flex items-center gap-2.5">
+              <Package size={18} className="text-cobalt-blue shrink-0" />
+              <div className="text-xs">
+                <p className="font-semibold text-deep-navy">
+                  {product.pcs_per_carton ? `1 Karton = ${product.pcs_per_carton} pcs` : 'Kemasan Satuan / Ecer'}
+                </p>
+                <p className="text-on-surface-variant">Info isi dus pabrik</p>
+              </div>
             </div>
+            <div className="p-3 rounded-lg border border-outline-variant bg-white flex items-center gap-2.5">
+              <Scale size={18} className="text-cobalt-blue shrink-0" />
+              <div className="text-xs">
+                <p className="font-semibold text-deep-navy">
+                  Berat: {actualWeightGram}g
+                  {product.length_cm && product.width_cm && product.height_cm
+                    ? ` | ${Number(product.length_cm)}×${Number(product.width_cm)}×${Number(product.height_cm)} cm`
+                    : ''}
+                </p>
+                <p className="text-on-surface-variant">
+                  {volumetricGram > 0
+                    ? `Volumetrik: ~${(volumetricGram / 1000).toFixed(2)} kg/pcs`
+                    : 'Dihitung berat aktual'}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* CTA Actions */}
+          <div className="fixed sm:static bottom-0 left-0 right-0 p-4 sm:p-0 bg-white sm:bg-transparent border-t border-outline-variant sm:border-0 z-50 sm:z-auto shadow-[0_-10px_30px_-15px_rgba(0,0,0,0.2)] sm:shadow-none flex items-center gap-2 sm:gap-3 pt-2">
+            <button
+              onClick={handleAddToCart}
+              disabled={!isInStock}
+              className="flex-1 py-3.5 px-4 bg-wholesale-tertiary hover:bg-wholesale-orange disabled:bg-surface-high disabled:text-outline text-white font-semibold text-sm rounded-lg flex items-center justify-center gap-2 shadow-sm transition-colors"
+            >
+              <ShoppingCart size={16} />
+              <span>Masukkan ke Keranjang</span>
+            </button>
+
+            <button
+              onClick={handleBuyNow}
+              disabled={!isInStock}
+              className="flex-1 py-3.5 px-4 bg-cobalt-blue hover:bg-cobalt-dark disabled:bg-surface-high disabled:text-outline text-white font-semibold text-sm rounded-lg text-center transition-colors"
+            >
+              Beli Sekarang
+            </button>
+
+            <button
+              onClick={handleWishlistClick}
+              className={`p-3.5 border rounded-lg transition-colors ${
+                wishlisted ? 'border-red-300 bg-red-50 text-red-500' : 'border-outline-variant hover:bg-surface-low text-deep-navy'
+              }`}
+              title="Wishlist"
+            >
+              <Heart size={18} className={wishlisted ? 'fill-red-500 text-red-500' : ''} />
+            </button>
           </div>
 
           {/* Value props micro-bar */}

@@ -1,20 +1,31 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { ShieldCheck, Truck, CreditCard, Lock, CheckCircle2, ArrowRight, MapPin, Plus, Check } from 'lucide-react';
+import {
+  ArrowLeft,
+  ShieldCheck,
+  MapPin,
+  Truck,
+  FileText,
+  Receipt,
+  Check,
+  Search,
+  MessageCircle,
+  AlertTriangle,
+} from 'lucide-react';
 import { useCart } from '@shared/context/CartContext';
 import { useAuth } from '@shared/context/AuthContext';
-import { useLanguage } from '@shared/context/LanguageContext';
 import { formatCurrency } from '@shared/utils/formatCurrency';
+import { getEffectiveUnitPriceForQty } from '@shared/utils/wholesalePrice';
 import ordersApi from '@shared/api/orders';
 import addressesApi from '@shared/api/addresses';
 import settingsApi from '@shared/api/settings';
+import shippingApi from '@shared/api/shipping';
 import { payWithSnap } from '@shared/utils/midtransSnap';
 import { useToast } from '../components/Toast';
 
 const CheckoutPage = () => {
-  const { t } = useLanguage();
   const navigate = useNavigate();
-  const { items, total, clearCart } = useCart();
+  const { items, total, totalItems, clearCart } = useCart();
   const { user, isAuthenticated } = useAuth();
   const { addToast } = useToast();
 
@@ -26,50 +37,131 @@ const CheckoutPage = () => {
     shipping_name: user?.name || '',
     shipping_phone: user?.phone || '',
     shipping_address: user?.address || '',
-    shipping_city: 'Jakarta Selatan',
-    shipping_postal_code: '12190',
+    shipping_city: '',
+    shipping_postal_code: '',
+    shipping_area_id: '',
     notes: '',
   });
 
-  const [shippingOption, setShippingOption] = useState('regular');
+  // Area search autocomplete
+  const [areaQuery, setAreaQuery] = useState('');
+  const [areaResults, setAreaResults] = useState([]);
+  const [isSearchingArea, setIsSearchingArea] = useState(false);
+
+  // Settings & shipping rates
+  const [publicSettings, setPublicSettings] = useState({
+    enable_cargo_quote: true,
+    cargo_quote_threshold_kg: 30,
+    enable_whatsapp_checkout: true,
+    whatsapp_admin_number: '',
+  });
+  const [shippingMode, setShippingMode] = useState('auto_courier');
+  const [ratesResult, setRatesResult] = useState(null);
+  const [selectedRate, setSelectedRate] = useState(null);
+  const [isLoadingRates, setIsLoadingRates] = useState(false);
+
   const [isProcessing, setIsProcessing] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  
-  // Shipping Rates State
-  const [shippingRates, setShippingRates] = useState({
-    shipping_rate_regular: 20000,
-    shipping_rate_express: 40000,
-  });
 
-  // Fetch settings
+  // Load settings
   useEffect(() => {
-    settingsApi.getPublicSettings().then((settings) => {
-      if (settings) {
-        setShippingRates(prev => ({ ...prev, ...settings }));
-      }
-    }).catch(err => console.error("Failed to fetch settings", err));
+    settingsApi
+      .getPublicSettings()
+      .then((s) => {
+        if (s) setPublicSettings((prev) => ({ ...prev, ...s }));
+      })
+      .catch(() => {});
   }, []);
 
-  // Fetch saved addresses
+  // Load saved addresses
   useEffect(() => {
-    if (isAuthenticated) {
-      addressesApi.getAddresses().then((addrs) => {
-        setSavedAddresses(addrs || []);
-        if (addrs && addrs.length > 0) {
-          const primary = addrs.find((a) => a.is_primary) || addrs[0];
+    if (!isAuthenticated) return;
+    addressesApi
+      .getAddresses()
+      .then((addrs) => {
+        const list = addrs || [];
+        setSavedAddresses(list);
+        if (list.length > 0) {
+          const primary = list.find((a) => a.is_primary) || list[0];
           setSelectedAddressId(primary.id);
           setFormData({
             shipping_name: primary.recipient_name,
             shipping_phone: primary.phone,
             shipping_address: primary.address_line,
             shipping_city: primary.city,
-            shipping_postal_code: primary.postal_code,
+            shipping_postal_code: primary.postal_code || '',
+            shipping_area_id: primary.area_id || '',
             notes: primary.notes || '',
           });
+          setAreaQuery(primary.city || primary.postal_code || '');
         }
-      });
-    }
+      })
+      .catch(() => {});
   }, [isAuthenticated]);
+
+  // Area search debounce
+  useEffect(() => {
+    if (!areaQuery || areaQuery.trim().length < 2) {
+      setAreaResults([]);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      setIsSearchingArea(true);
+      try {
+        const res = await shippingApi.searchAreas(areaQuery.trim());
+        setAreaResults(res.data || []);
+      } catch {
+        setAreaResults([]);
+      } finally {
+        setIsSearchingArea(false);
+      }
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [areaQuery]);
+
+  // Fetch shipping rates whenever destination or cart items change
+  const fetchShippingRates = useCallback(async () => {
+    if (items.length === 0) return;
+    const postal = formData.shipping_postal_code?.trim();
+    const areaId = formData.shipping_area_id?.trim();
+    if (!postal && !areaId) return;
+
+    setIsLoadingRates(true);
+    try {
+      const res = await shippingApi.getRates({
+        destination_postal_code: postal || undefined,
+        destination_area_id: areaId || undefined,
+        items: items.map((item) => ({
+          product_id: item.product_id,
+          quantity: item.quantity,
+        })),
+      });
+      setRatesResult(res);
+      if (Array.isArray(res.rates) && res.rates.length > 0) {
+        setSelectedRate((prev) => {
+          if (prev) {
+            const match = res.rates.find((r) => r.courier_code === prev.courier_code);
+            if (match) return match;
+          }
+          // Default to cargo if heavy, else cheapest rate
+          if (res.suggest_cargo_quote) {
+            return res.rates.find((r) => r.category === 'cargo') || res.rates[0];
+          }
+          return res.rates[0];
+        });
+      }
+    } catch (err) {
+      console.error('Failed to fetch shipping rates:', err);
+    } finally {
+      setIsLoadingRates(false);
+    }
+  }, [items, formData.shipping_postal_code, formData.shipping_area_id]);
+
+  useEffect(() => {
+    fetchShippingRates();
+  }, [fetchShippingRates]);
 
   const handleSelectAddress = (addr) => {
     setSelectedAddressId(addr.id);
@@ -79,21 +171,34 @@ const CheckoutPage = () => {
       shipping_phone: addr.phone,
       shipping_address: addr.address_line,
       shipping_city: addr.city,
-      shipping_postal_code: addr.postal_code,
+      shipping_postal_code: addr.postal_code || '',
+      shipping_area_id: addr.area_id || '',
       notes: addr.notes || '',
     });
+    setAreaQuery(addr.city || addr.postal_code || '');
+  };
+
+  const handleSelectArea = (area) => {
+    setFormData((prev) => ({
+      ...prev,
+      shipping_city: area.city || area.name,
+      shipping_postal_code: area.postal_code || '',
+      shipping_area_id: area.area_id || '',
+    }));
+    setAreaQuery(area.name);
+    setAreaResults([]);
   };
 
   if (!isAuthenticated) {
     return (
-      <div className="max-w-md mx-auto px-4 py-20 text-center animate-fade-in">
-        <h2 className="text-xl font-bold text-slate-900 mb-2">Silakan Masuk Terlebih Dahulu</h2>
-        <p className="text-xs text-slate-500 mb-6">
-          Anda perlu login ke akun Anda untuk menyelesaikan proses pemesanan.
+      <div className="max-w-md mx-auto px-4 py-20 text-center space-y-3">
+        <h2 className="text-xl font-bold text-deep-navy">Silakan Masuk Terlebih Dahulu</h2>
+        <p className="text-sm text-on-surface-variant">
+          Anda perlu login ke akun toko untuk melanjutkan checkout grosir.
         </p>
         <Link
           to="/login?redirect=/checkout"
-          className="px-6 py-3 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-all shadow-md active:scale-95 inline-block"
+          className="inline-block px-6 py-3 rounded-lg bg-cobalt-blue text-white text-sm font-semibold"
         >
           Masuk ke Akun
         </Link>
@@ -103,71 +208,89 @@ const CheckoutPage = () => {
 
   if (items.length === 0) {
     return (
-      <div className="max-w-md mx-auto px-4 py-20 text-center animate-fade-in">
-        <h2 className="text-xl font-bold text-slate-900 mb-2">Keranjang Belanja Kosong</h2>
-        <p className="text-xs text-slate-500 mb-6">
-          Tambahkan beberapa produk ke keranjang belanja Anda sebelum checkout.
+      <div className="max-w-md mx-auto px-4 py-20 text-center space-y-3">
+        <h2 className="text-xl font-bold text-deep-navy">Keranjang Grosir Kosong</h2>
+        <p className="text-sm text-on-surface-variant">
+          Tambahkan produk mainan terlebih dahulu sebelum membuat pesanan.
         </p>
         <Link
-          to="/products"
-          className="px-6 py-3 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-all shadow-md active:scale-95 inline-block"
+          to="/products?view=table"
+          className="inline-block px-6 py-3 rounded-lg bg-cobalt-blue text-white text-sm font-semibold"
         >
-          Mulai Belanja
+          Buka Mode Order Cepat
         </Link>
       </div>
     );
   }
 
-  // Shipping calculation
-  const isFreeShippingEligible = total >= 500000;
-  
-  // Base rates from state (or default)
-  const baseReg = Number(shippingRates.shipping_rate_regular) || 20000;
-  const baseExp = Number(shippingRates.shipping_rate_express) || 40000;
-  
-  // Example "promo" logic: express is discounted if free shipping eligible. 
-  // You can adjust this to just make regular = 0, express = baseExp - baseReg.
-  const shippingCost = isFreeShippingEligible
-    ? (shippingOption === 'express' ? Math.max(0, baseExp - baseReg) : 0)
-    : (shippingOption === 'express' ? baseExp : baseReg);
+  const isManualQuote = shippingMode === 'manual_cargo_quote';
+  const enableCargoQuote = Boolean(publicSettings.enable_cargo_quote ?? true);
+  const suggestCargoQuote = Boolean(ratesResult?.suggest_cargo_quote);
+  const thresholdKg = Number(ratesResult?.cargo_quote_threshold_kg ?? publicSettings.cargo_quote_threshold_kg ?? 30);
+  const weights = ratesResult?.weights;
 
+  const shippingCost = isManualQuote ? 0 : Number(selectedRate?.cost ?? 0);
   const grandTotal = total + shippingCost;
-
-  const handleInputChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
 
   const handleCheckoutSubmit = async (e) => {
     e.preventDefault();
-    setIsProcessing(true);
     setErrorMessage('');
 
+    if (!formData.shipping_name || !formData.shipping_phone || !formData.shipping_address) {
+      setErrorMessage('Mohon lengkapi nama penerima, nomor WhatsApp, dan alamat pengiriman.');
+      return;
+    }
+
+    if (!isManualQuote && !selectedRate) {
+      setErrorMessage('Pilih salah satu ekspedisi/kargo atau gunakan opsi Konfirmasi Ongkir Kargo Manual.');
+      return;
+    }
+
+    setIsProcessing(true);
     try {
       const result = await ordersApi.createOrder({
-        ...formData,
+        shipping_name: formData.shipping_name,
+        shipping_phone: formData.shipping_phone,
+        shipping_address: formData.shipping_address,
+        shipping_city: formData.shipping_city || null,
+        shipping_postal_code: formData.shipping_postal_code || null,
         shipping_cost: shippingCost,
+        shipping_mode: shippingMode,
+        courier_name: isManualQuote ? null : selectedRate?.courier_name || null,
+        notes: formData.notes || null,
       });
 
       const { snap_token, order } = result;
 
+      if (isManualQuote || !snap_token) {
+        await clearCart();
+        addToast({
+          title: 'Permintaan Ongkir Kargo Terkirim',
+          message: `Pesanan ${order.invoice_number || order.order_number} menunggu konfirmasi ongkir admin. Invoice PDF sudah dapat diunduh.`,
+          type: 'success',
+        });
+        navigate('/dashboard?tab=orders');
+        return;
+      }
+
       await payWithSnap(snap_token, {
-        onSuccess: (paymentResult) => {
+        onSuccess: () => {
           clearCart();
           addToast({
-            title: 'Pembayaran Sukses!',
-            message: `Pesanan #${order.order_number} telah lunas dan sedang disiapkan.`,
+            title: 'Pembayaran Berhasil',
+            message: `Pesanan #${order.order_number} lunas dan siap diproses.`,
             type: 'success',
           });
-          navigate(`/dashboard?tab=orders&success=1&order_number=${order.order_number}`);
+          navigate('/dashboard?tab=orders');
         },
-        onPending: (paymentResult) => {
+        onPending: () => {
           clearCart();
-          navigate(`/dashboard?tab=orders&pending=1&order_number=${order.order_number}`);
+          navigate('/dashboard?tab=orders');
         },
-        onError: (err) => {
+        onError: () => {
           addToast({
-            title: 'Pembayaran Dibatalkan',
-            message: 'Transaksi pembayaran belum selesai.',
+            title: 'Pembayaran Belum Selesai',
+            message: 'Anda dapat melanjutkan pembayaran dari Riwayat Pesanan.',
             type: 'error',
           });
           navigate('/dashboard?tab=orders');
@@ -177,328 +300,465 @@ const CheckoutPage = () => {
         },
       });
     } catch (err) {
-      console.error('Checkout error:', err);
-      setErrorMessage(err.message || 'Terjadi kesalahan saat memproses pesanan.');
+      setErrorMessage(err.message || 'Gagal memproses pesanan.');
     } finally {
       setIsProcessing(false);
     }
   };
 
+  const handleWhatsAppCheckout = () => {
+    const waNumber = String(publicSettings.whatsapp_admin_number || '').replace(/\D/g, '');
+    if (!waNumber) return;
+
+    const lines = items.map(
+      (item, i) =>
+        `${i + 1}. ${item.product?.name} (${item.quantity} pcs) - ${formatCurrency(
+          Number(item.subtotal ?? getEffectiveUnitPriceForQty(item.product, item.quantity, item.variant) * item.quantity)
+        )}`
+    );
+    const msg = [
+      'Halo Admin, saya ingin memesan grosir mainan:',
+      ...lines,
+      `Subtotal: ${formatCurrency(total)}`,
+      `Tujuan: ${formData.shipping_name}, ${formData.shipping_city} ${formData.shipping_postal_code}`,
+      `Mode Kirim: ${isManualQuote ? 'Konfirmasi Ongkir Kargo Manual' : selectedRate?.courier_name || '-'}`,
+    ].join('\n');
+
+    window.open(`https://wa.me/${waNumber}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+  };
+
+  const canWhatsapp =
+    Boolean(publicSettings.enable_whatsapp_checkout) &&
+    Boolean(publicSettings.whatsapp_admin_number);
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12 text-left animate-fade-in">
-      <div className="border-b border-slate-200 pb-6 mb-8">
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-          {t('chk_title')}
-        </h1>
-        <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          {t('chk_subtitle')}
-        </p>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 pb-16 text-left animate-fade-in">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <div>
+          <Link
+            to="/products?view=table"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-on-surface-variant hover:text-cobalt-blue mb-1"
+          >
+            <ArrowLeft size={15} />
+            <span>Kembali ke Katalog</span>
+          </Link>
+          <h1 className="text-[28px] font-bold text-deep-navy tracking-tight">
+            Checkout Pesanan Grosir
+          </h1>
+        </div>
+        <div className="inline-flex items-center gap-2 text-xs font-semibold text-on-surface-variant">
+          <ShieldCheck size={16} className="text-sni-success" />
+          <span>Invoice Resmi PDF Otomatis</span>
+        </div>
       </div>
 
       {errorMessage && (
-        <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl">
+        <div className="mb-5 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
           {errorMessage}
         </div>
       )}
 
-      <form onSubmit={handleCheckoutSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-        {/* Left Column: Saved Addresses + Form + Couriers */}
-        <div className="lg:col-span-7 space-y-8">
-          {/* Section 1: Saved Addresses Book Selector */}
-          <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-7 shadow-xs space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                <MapPin size={16} />
-                {t('chk_step_address')}
-              </h3>
+      <form onSubmit={handleCheckoutSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Column */}
+        <div className="lg:col-span-7 space-y-6">
+          {/* Address Card */}
+          <section className="bg-white border border-outline-variant rounded-xl p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-outline-variant">
+              <h2 className="text-lg font-bold text-deep-navy flex items-center gap-2">
+                <MapPin size={18} className="text-cobalt-blue" />
+                <span>Alamat Pengiriman &amp; Data Toko</span>
+              </h2>
               <Link
                 to="/dashboard?tab=addresses"
-                className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs active:scale-95"
+                className="text-xs font-semibold text-cobalt-blue hover:underline"
               >
-                <MapPin size={13} />
-                <span>{t('chk_manage_addresses')}</span>
+                Kelola Alamat
               </Link>
             </div>
 
-            {savedAddresses.length > 0 ? (
-              <div className="space-y-3">
+            {savedAddresses.length > 0 && (
+              <div className="space-y-2.5">
                 {savedAddresses.map((addr) => {
-                  const isSelected = selectedAddressId === addr.id && !isManualAddress;
+                  const selected = selectedAddressId === addr.id && !isManualAddress;
                   return (
                     <div
                       key={addr.id}
                       onClick={() => handleSelectAddress(addr)}
-                      className={`p-4 rounded-2xl border-2 cursor-pointer transition-all ${
-                        isSelected
-                          ? 'border-emerald-700 bg-emerald-50/20 shadow-xs'
-                          : 'border-slate-200 hover:border-slate-300'
+                      className={`p-3.5 rounded-lg border-2 cursor-pointer transition-colors ${
+                        selected
+                          ? 'border-cobalt-blue bg-cobalt-soft/50'
+                          : 'border-outline-variant hover:border-cobalt-blue/50'
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <span className="px-2 py-0.5 bg-slate-100 text-slate-800 text-[11px] font-bold rounded-md">
+                          <span className="px-2 py-0.5 rounded-md bg-surface-container text-xs font-semibold text-deep-navy">
                             {addr.label}
                           </span>
                           {addr.is_primary && (
-                            <span className="px-2 py-0.5 bg-emerald-700 text-white text-[10px] font-bold rounded-md">
-                              {t('dash_addr_primary')}
+                            <span className="px-2 py-0.5 rounded-md bg-sni-surface text-sni-text text-[11px] font-bold">
+                              Utama
                             </span>
                           )}
                         </div>
-                        <div
-                          className={`w-5 h-5 rounded-full border flex items-center justify-center transition-colors ${
-                            isSelected ? 'bg-emerald-700 border-emerald-700 text-white' : 'border-slate-300'
+                        <span
+                          className={`w-5 h-5 rounded-full border flex items-center justify-center ${
+                            selected ? 'bg-cobalt-blue border-cobalt-blue text-white' : 'border-outline'
                           }`}
                         >
-                          {isSelected && <Check size={12} strokeWidth={3} />}
-                        </div>
+                          {selected && <Check size={12} strokeWidth={3} />}
+                        </span>
                       </div>
-
-                      <div className="mt-2 text-xs text-slate-700 space-y-0.5">
-                        <p className="font-bold text-slate-900">{addr.recipient_name} ({addr.phone})</p>
-                        <p className="text-slate-600">{addr.address_line}, {addr.city}, {addr.postal_code}</p>
-                      </div>
+                      <p className="text-sm font-semibold text-deep-navy mt-1.5">
+                        {addr.recipient_name} • <span className="tabular-nums font-normal text-on-surface-variant">{addr.phone}</span>
+                      </p>
+                      <p className="text-xs text-on-surface-variant mt-0.5">
+                        {addr.address_line}, {addr.city} {addr.postal_code}
+                      </p>
                     </div>
                   );
                 })}
-
                 <button
                   type="button"
                   onClick={() => setIsManualAddress(true)}
-                  className={`w-full py-2.5 px-4 rounded-xl border text-xs font-bold transition-all text-center ${
+                  className={`w-full py-2 rounded-lg border text-xs font-semibold transition-colors ${
                     isManualAddress
-                      ? 'border-slate-900 bg-slate-50 text-slate-900'
-                      : 'border-dashed border-slate-300 text-slate-600 hover:border-slate-500'
+                      ? 'border-cobalt-blue bg-cobalt-soft text-cobalt-dark'
+                      : 'border-dashed border-outline text-on-surface-variant hover:border-cobalt-blue'
                   }`}
                 >
-                  {t('chk_use_manual')}
+                  + Gunakan Alamat Baru / Manual
                 </button>
               </div>
-            ) : null}
+            )}
 
-            {/* Manual / Editing Form */}
             {(isManualAddress || savedAddresses.length === 0) && (
-              <div className="pt-4 border-t border-slate-100 space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">{t('chk_recipient_name')}</label>
+              <div className="space-y-4 pt-2 border-t border-outline-variant">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <label className="space-y-1 block">
+                    <span className="text-xs font-semibold text-deep-navy">Nama Toko / Penerima</span>
                     <input
                       type="text"
-                      name="shipping_name"
-                      value={formData.shipping_name}
-                      onChange={handleInputChange}
                       required
-                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:border-slate-900 transition-colors"
+                      value={formData.shipping_name}
+                      onChange={(e) => setFormData({ ...formData, shipping_name: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-lg border border-outline-variant text-sm focus:border-cobalt-blue focus:ring-2 focus:ring-cobalt-soft focus:outline-none"
                     />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">{t('chk_phone')}</label>
+                  </label>
+                  <label className="space-y-1 block">
+                    <span className="text-xs font-semibold text-deep-navy">No. WhatsApp Aktif</span>
                     <input
                       type="tel"
-                      name="shipping_phone"
+                      required
                       value={formData.shipping_phone}
-                      onChange={handleInputChange}
-                      required
-                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:border-slate-900 transition-colors"
+                      onChange={(e) => setFormData({ ...formData, shipping_phone: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-lg border border-outline-variant text-sm tabular-nums focus:border-cobalt-blue focus:ring-2 focus:ring-cobalt-soft focus:outline-none"
                     />
-                  </div>
+                  </label>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">{t('chk_address_line')}</label>
-                  <textarea
-                    name="shipping_address"
-                    rows={3}
-                    value={formData.shipping_address}
-                    onChange={handleInputChange}
-                    required
-                    placeholder="Nama jalan, nomor rumah, RT/RW, kelurahan, kecamatan..."
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:border-slate-900 transition-colors"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">{t('chk_city')}</label>
-                    <input
-                      type="text"
-                      name="shipping_city"
-                      value={formData.shipping_city}
-                      onChange={handleInputChange}
-                      required
-                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:border-slate-900 transition-colors"
-                    />
+                {/* Area / Postal Search Autocomplete */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="relative space-y-1">
+                    <span className="text-xs font-semibold text-deep-navy block">Cari Kota / Kecamatan Tujuan</span>
+                    <div className="relative flex items-center">
+                      <Search size={14} className="absolute left-3 text-outline" />
+                      <input
+                        type="text"
+                        value={areaQuery}
+                        onChange={(e) => setAreaQuery(e.target.value)}
+                        placeholder="Ketik mis. Surabaya / Bandung / 11220"
+                        className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-outline-variant text-sm focus:border-cobalt-blue focus:ring-2 focus:ring-cobalt-soft focus:outline-none"
+                      />
+                    </div>
+                    {isSearchingArea && (
+                      <p className="text-[11px] text-outline">Mencari area...</p>
+                    )}
+                    {areaResults.length > 0 && (
+                      <div className="absolute top-full inset-x-0 mt-1 bg-white border border-outline-variant rounded-lg shadow-lg max-h-48 overflow-y-auto z-30 divide-y divide-outline-variant">
+                        {areaResults.map((a, idx) => (
+                          <button
+                            key={a.area_id || idx}
+                            type="button"
+                            onClick={() => handleSelectArea(a)}
+                            className="w-full text-left px-3 py-2 text-xs hover:bg-cobalt-soft flex items-center justify-between gap-2"
+                          >
+                            <span className="font-medium text-deep-navy">{a.name}</span>
+                            <span className="font-mono text-outline shrink-0">{a.postal_code}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">{t('chk_postal')}</label>
+                  <label className="space-y-1 block">
+                    <span className="text-xs font-semibold text-deep-navy">Kode Pos</span>
                     <input
                       type="text"
-                      name="shipping_postal_code"
+                      required
                       value={formData.shipping_postal_code}
-                      onChange={handleInputChange}
-                      required
-                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:border-slate-900 transition-colors"
+                      onChange={(e) => setFormData({ ...formData, shipping_postal_code: e.target.value })}
+                      placeholder="Contoh: 60119"
+                      className="w-full px-3.5 py-2.5 rounded-lg border border-outline-variant text-sm tabular-nums focus:border-cobalt-blue focus:ring-2 focus:ring-cobalt-soft focus:outline-none"
                     />
-                  </div>
+                  </label>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">{t('chk_notes')}</label>
+                <label className="space-y-1 block">
+                  <span className="text-xs font-semibold text-deep-navy">Alamat Lengkap Toko / Gudang</span>
+                  <textarea
+                    rows={2}
+                    required
+                    value={formData.shipping_address}
+                    onChange={(e) => setFormData({ ...formData, shipping_address: e.target.value })}
+                    placeholder="Jalan, nomor, RT/RW, patokan gudang..."
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-outline-variant text-sm focus:border-cobalt-blue focus:ring-2 focus:ring-cobalt-soft focus:outline-none"
+                  />
+                </label>
+
+                <label className="space-y-1 block">
+                  <span className="text-xs font-semibold text-deep-navy">Catatan Pesanan (Opsional)</span>
                   <input
                     type="text"
-                    name="notes"
                     value={formData.notes}
-                    onChange={handleInputChange}
-                    placeholder="Titipkan di pos satpam..."
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:border-slate-900 transition-colors"
+                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                    placeholder="Contoh: Mohon packing kardus tebal / pisah warna"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-outline-variant text-sm focus:border-cobalt-blue focus:ring-2 focus:ring-cobalt-soft focus:outline-none"
                   />
-                </div>
+                </label>
               </div>
             )}
-          </div>
+          </section>
 
-          {/* Section 2: Courier Selector */}
-          <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-7 shadow-xs space-y-4">
-            <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-              <Truck size={16} />
-              {t('chk_step_courier')}
-            </h3>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <label
-                className={`p-4 border-2 rounded-2xl cursor-pointer flex flex-col justify-between transition-all ${
-                  shippingOption === 'regular' ? 'border-slate-900 bg-slate-50/80 shadow-xs' : 'border-slate-200 hover:border-slate-300'
-                }`}
-              >
-                <div className="flex items-start justify-between">
-                  <div>
-                    <span className="font-extrabold text-xs text-slate-900 block">{t('chk_courier_reg')}</span>
-                    <span className="text-[11px] text-slate-500">JNE / J&T / SiCepat</span>
-                  </div>
-                  <input
-                    type="radio"
-                    name="shipping_option"
-                    checked={shippingOption === 'regular'}
-                    onChange={() => setShippingOption('regular')}
-                    className="text-slate-900 focus:ring-slate-900"
-                  />
-                </div>
-                <span className="text-xs font-extrabold text-slate-900 mt-3">
-                  {isFreeShippingEligible ? t('chk_courier_free_badge') : formatCurrency(baseReg)}
+          {/* Shipping Method Card */}
+          <section className="bg-white border border-outline-variant rounded-xl p-6 shadow-xs space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-outline-variant">
+              <h2 className="text-lg font-bold text-deep-navy flex items-center gap-2">
+                <Truck size={18} className="text-cobalt-blue" />
+                <span>Metode Pengiriman</span>
+              </h2>
+              {weights && (
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-surface-container text-deep-navy tabular-nums">
+                  Berat Tagih: {Number(weights.chargeable_weight_kg || 0).toFixed(2)} kg
                 </span>
-              </label>
-
-              <label
-                className={`p-4 border-2 rounded-2xl cursor-pointer flex flex-col justify-between transition-all ${
-                  shippingOption === 'express' ? 'border-slate-900 bg-slate-50/80 shadow-xs' : 'border-slate-200 hover:border-slate-300'
-                }`}
-              >
-                <div className="flex items-start justify-between">
-                  <div>
-                    <span className="font-extrabold text-xs text-slate-900 block">{t('chk_courier_exp')}</span>
-                    <span className="text-[11px] text-slate-500">Prioritas Kilat</span>
-                  </div>
-                  <input
-                    type="radio"
-                    name="shipping_option"
-                    checked={shippingOption === 'express'}
-                    onChange={() => setShippingOption('express')}
-                    className="text-slate-900 focus:ring-slate-900"
-                  />
-                </div>
-                <span className="text-xs font-extrabold text-slate-900 mt-3">
-                  {isFreeShippingEligible ? formatCurrency(Math.max(0, baseExp - baseReg)) : formatCurrency(baseExp)}
-                </span>
-              </label>
+              )}
             </div>
-          </div>
-        </div>
 
-        {/* Right Column: Order Summary Card */}
-        <div className="lg:col-span-5 space-y-6">
-          <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-7 space-y-6 sticky top-24 shadow-xs">
-            <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-wider pb-3 border-b border-slate-100">
-              {t('chk_order_summary')} ({items.length} {t('dash_order_items')})
-            </h3>
+            {suggestCargoQuote && enableCargoQuote && (
+              <div className="p-3 rounded-lg bg-amber-surface border border-amber-300 text-amber-text text-xs flex items-start gap-2">
+                <AlertTriangle size={15} className="shrink-0 mt-0.5" />
+                <span className="tabular-nums">
+                  Berat tagih pesanan mencapai <strong>{weights?.chargeable_weight_kg} kg</strong> (≥ {thresholdKg} kg).
+                  Kami merekomendasikan opsi <strong>Konfirmasi Ongkir Kargo Manual</strong> untuk tarif truk/kapal yang lebih hemat.
+                </span>
+              </div>
+            )}
 
-            {/* Items List */}
-            <div className="divide-y divide-slate-100 max-h-64 overflow-y-auto pr-1">
-              {items.map((item) => (
-                <div key={item.id} className="py-3 first:pt-0 last:pb-0 flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-3">
-                    <img
-                      src={item.product?.primary_image?.image_path || 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=100&q=80'}
-                      alt={item.product?.name}
-                      className="w-11 h-11 rounded-xl object-cover border border-slate-100 bg-slate-50"
-                    />
-                    <div>
-                      <p className="font-bold text-slate-900 line-clamp-1 max-w-[180px]">
-                        {item.product?.name}
+            <div className="space-y-3">
+              {/* Option 1: Auto Courier / Cargo */}
+              <div
+                className={`p-4 rounded-xl border-2 transition-colors ${
+                  shippingMode === 'auto_courier'
+                    ? 'border-cobalt-blue bg-cobalt-soft/60'
+                    : 'border-outline-variant bg-white hover:border-cobalt-blue/40'
+                }`}
+              >
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="shipping_mode"
+                    checked={shippingMode === 'auto_courier'}
+                    onChange={() => setShippingMode('auto_courier')}
+                    className="mt-1 text-cobalt-blue focus:ring-cobalt-blue"
+                  />
+                  <div className="flex-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-bold text-deep-navy">
+                        Estimasi Ekspedisi &amp; Kargo Otomatis
+                      </span>
+                      <span className="px-2 py-0.5 rounded-md bg-cobalt-blue text-white text-[11px] font-semibold">
+                        Instan
+                      </span>
+                    </div>
+                    <p className="text-xs text-on-surface-variant mt-0.5 tabular-nums">
+                      {weights
+                        ? `Aktual ${Number(weights.actual_weight_gram / 1000).toFixed(2)} kg • Volumetrik ${Number(weights.volumetric_weight_gram / 1000).toFixed(2)} kg → Tagih ${Number(weights.chargeable_weight_kg).toFixed(2)} kg`
+                        : 'Pilih kota/kode pos tujuan untuk menghitung estimasi ongkir.'}
+                    </p>
+                  </div>
+                </label>
+
+                {shippingMode === 'auto_courier' && (
+                  <div className="pl-7 pt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5 tabular-nums">
+                    {isLoadingRates ? (
+                      <p className="text-xs text-outline col-span-2">Menghitung tarif ekspedisi...</p>
+                    ) : !ratesResult?.rates?.length ? (
+                      <p className="text-xs text-outline col-span-2">
+                        Masukkan kode pos tujuan untuk menampilkan pilihan kurir.
                       </p>
-                      <p className="text-slate-400 text-[11px]">
-                        {item.quantity} x {formatCurrency(item.product?.effective_price || item.product?.price)}
+                    ) : (
+                      ratesResult.rates.map((rate) => {
+                        const active = selectedRate?.courier_code === rate.courier_code;
+                        return (
+                          <button
+                            key={rate.courier_code}
+                            type="button"
+                            onClick={() => setSelectedRate(rate)}
+                            className={`p-3 rounded-lg border text-left flex items-center justify-between gap-2 bg-white transition-colors ${
+                              active
+                                ? 'border-cobalt-blue ring-1 ring-cobalt-blue'
+                                : 'border-outline-variant hover:border-cobalt-blue/50'
+                            }`}
+                          >
+                            <div>
+                              <p className="text-xs font-bold text-deep-navy flex items-center gap-1.5">
+                                <span>{rate.courier_name}</span>
+                                {rate.category === 'cargo' && (
+                                  <span className="px-1.5 py-0.5 rounded bg-amber-surface text-amber-text text-[10px]">
+                                    Kargo
+                                  </span>
+                                )}
+                              </p>
+                              <p className="text-[11px] text-on-surface-variant">
+                                {rate.etd} • {rate.billed_weight_kg} kg
+                              </p>
+                            </div>
+                            <span className="text-sm font-bold text-cobalt-blue shrink-0">
+                              {formatCurrency(rate.cost)}
+                            </span>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Option 2: Manual Cargo Quote */}
+              {enableCargoQuote && (
+                <label
+                  className={`block p-4 rounded-xl border-2 cursor-pointer transition-colors ${
+                    shippingMode === 'manual_cargo_quote'
+                      ? 'border-cobalt-blue bg-cobalt-soft/60'
+                      : 'border-outline-variant bg-white hover:border-cobalt-blue/40'
+                  }`}
+                >
+                  <div className="flex items-start gap-3">
+                    <input
+                      type="radio"
+                      name="shipping_mode"
+                      checked={shippingMode === 'manual_cargo_quote'}
+                      onChange={() => setShippingMode('manual_cargo_quote')}
+                      className="mt-1 text-cobalt-blue focus:ring-cobalt-blue"
+                    />
+                    <div className="flex-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-sm font-bold text-deep-navy">
+                          Minta Konfirmasi Ongkir Kargo Manual
+                        </span>
+                        <span className="px-2 py-0.5 rounded-md bg-amber-surface text-amber-text text-[11px] font-bold">
+                          {suggestCargoQuote ? 'Direkomendasikan' : 'Hemat Partai'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-on-surface-variant mt-0.5">
+                        Pesanan masuk sebagai <strong>Menunggu Konfirmasi Ongkir Kargo</strong>. Admin akan mencarikan tarif ekspedisi kargo termurah dan mengirim invoice final sebelum pembayaran.
                       </p>
                     </div>
                   </div>
-                  <span className="font-extrabold text-slate-900">
-                    {formatCurrency((item.product?.effective_price || item.product?.price) * item.quantity)}
+                </label>
+              )}
+            </div>
+          </section>
+        </div>
+
+        {/* Right Column: Sticky Summary */}
+        <aside className="lg:col-span-5 bg-white border border-outline-variant rounded-xl p-6 shadow-xs space-y-4 sticky top-24 tabular-nums">
+          <div className="flex items-center justify-between pb-3 border-b border-outline-variant">
+            <h2 className="text-lg font-bold text-deep-navy">Ringkasan Pembayaran</h2>
+            <span className="text-xs font-semibold text-cobalt-blue">
+              {totalItems} pcs • {items.length} SKU
+            </span>
+          </div>
+
+          <div className="space-y-2 max-h-56 overflow-y-auto pr-1 text-xs">
+            {items.map((item) => {
+              const unit = Number(
+                item.unit_price ??
+                  getEffectiveUnitPriceForQty(item.product, item.quantity, item.variant)
+              );
+              return (
+                <div key={item.id} className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-deep-navy truncate">
+                      {item.product?.name}
+                    </p>
+                    <p className="text-on-surface-variant">
+                      {item.quantity} × {formatCurrency(unit)}
+                    </p>
+                  </div>
+                  <span className="font-semibold text-deep-navy shrink-0">
+                    {formatCurrency(item.subtotal ?? unit * item.quantity)}
                   </span>
                 </div>
-              ))}
-            </div>
-
-            {/* Cost Breakdown */}
-            <div className="pt-4 border-t border-slate-100 space-y-2.5 text-xs">
-              <div className="flex justify-between text-slate-600">
-                <span>{t('chk_subtotal')}</span>
-                <span className="font-bold text-slate-900">{formatCurrency(total)}</span>
-              </div>
-              <div className="flex justify-between text-slate-600">
-                <span>{t('chk_shipping_fee')}</span>
-                <span className="font-bold text-slate-900">
-                  {shippingCost === 0 ? t('chk_courier_free_badge') : formatCurrency(shippingCost)}
-                </span>
-              </div>
-              <div className="flex justify-between text-base font-extrabold text-slate-900 pt-3 border-t border-slate-200">
-                <span>{t('chk_total')}</span>
-                <span className="text-emerald-800 text-lg">{formatCurrency(grandTotal)}</span>
-              </div>
-            </div>
-
-            {/* Security Badge */}
-            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl flex items-center gap-2.5 text-xs text-slate-600">
-              <ShieldCheck size={20} className="text-emerald-700 flex-shrink-0" />
-              <span>{t('chk_sec_guarantee')}</span>
-            </div>
-
-            {/* Checkout Submit Button */}
-            {!user?.email_verified_at ? (
-              <div className="w-full text-center space-y-2">
-                <div className="p-3 bg-amber-50 text-amber-800 text-xs rounded-xl border border-amber-200">
-                  Anda harus memverifikasi email sebelum dapat melakukan checkout.
-                </div>
-                <Link
-                  to="/dashboard?tab=profile"
-                  className="w-full py-4 px-4 bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-sm rounded-2xl flex items-center justify-center gap-2 shadow-xl transition-all active:scale-95 block"
-                >
-                  <ShieldCheck size={16} />
-                  <span>Verifikasi Email Sekarang</span>
-                </Link>
-              </div>
-            ) : (
-              <button
-                type="submit"
-                disabled={isProcessing}
-                className="w-full py-4 px-4 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 text-white font-extrabold text-sm rounded-2xl flex items-center justify-center gap-2 shadow-xl transition-all active:scale-95"
-              >
-                <Lock size={16} />
-                <span>{isProcessing ? 'Processing...' : `${t('chk_pay_btn')} (${formatCurrency(grandTotal)})`}</span>
-              </button>
-            )}
+              );
+            })}
           </div>
-        </div>
+
+          <div className="pt-3 border-t border-outline-variant space-y-1.5 text-sm">
+            <div className="flex justify-between">
+              <span className="text-on-surface-variant">Subtotal Produk Grosir</span>
+              <span className="font-semibold text-deep-navy">{formatCurrency(total)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-on-surface-variant">
+                Ongkos Kirim ({isManualQuote ? 'Konfirmasi Kargo' : selectedRate?.courier_name || '-'})
+              </span>
+              <span className="font-semibold text-deep-navy">
+                {isManualQuote ? 'Menunggu Admin' : formatCurrency(shippingCost)}
+              </span>
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-outline-variant flex items-baseline justify-between">
+            <span className="text-base font-semibold text-deep-navy">Total Tagihan</span>
+            <span className="text-2xl font-bold text-cobalt-blue">
+              {isManualQuote ? `${formatCurrency(total)} + Ongkir` : formatCurrency(grandTotal)}
+            </span>
+          </div>
+
+          <button
+            type="submit"
+            disabled={isProcessing}
+            className="w-full py-3.5 px-5 rounded-lg bg-wholesale-tertiary hover:bg-wholesale-orange disabled:bg-surface-high disabled:text-outline text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors shadow-sm"
+          >
+            <Receipt size={17} />
+            <span>
+              {isProcessing
+                ? 'Memproses...'
+                : isManualQuote
+                  ? 'Ajukan Pesanan & Minta Ongkir Kargo'
+                  : 'Buat Pesanan & Terbitkan Invoice'}
+            </span>
+          </button>
+
+          {canWhatsapp && (
+            <button
+              type="button"
+              onClick={handleWhatsAppCheckout}
+              className="w-full py-2.5 px-4 rounded-lg border border-sni-success/40 bg-sni-surface/60 hover:bg-sni-surface text-sni-text text-sm font-semibold flex items-center justify-center gap-2 transition-colors"
+            >
+              <MessageCircle size={16} />
+              <span>Order / Konsultasi via WhatsApp</span>
+            </button>
+          )}
+
+          <div className="p-3 rounded-lg bg-cobalt-soft border border-outline-variant flex items-start gap-2.5">
+            <FileText size={16} className="text-cobalt-blue shrink-0 mt-0.5" />
+            <p className="text-xs text-cobalt-dark leading-relaxed">
+              <strong>Invoice Resmi PDF</strong> (mencantumkan SKU, harga satuan tier, berat volumetrik, dan status bayar) otomatis tersedia di Riwayat Pesanan.
+            </p>
+          </div>
+        </aside>
       </form>
     </div>
   );

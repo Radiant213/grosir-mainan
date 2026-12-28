@@ -37,6 +37,7 @@ class OrderForm
                             ->schema([
                                 Select::make('status')
                                     ->options([
+                                        'awaiting_shipping_quote' => 'Menunggu Konfirmasi Ongkir Kargo',
                                         'pending' => 'Pending (Menunggu Pembayaran)',
                                         'paid' => 'Paid (Sudah Dibayar)',
                                         'processing' => 'Processing (Sedang Dikemas)',
@@ -47,6 +48,43 @@ class OrderForm
                                     ->required()
                                     ->native(false)
                                     ->label('Status Pesanan'),
+
+                                Grid::make(2)
+                                    ->schema([
+                                        TextInput::make('invoice_number')
+                                            ->label('Nomor Invoice')
+                                            ->disabled()
+                                            ->dehydrated(false),
+
+                                        Select::make('shipping_mode')
+                                            ->label('Mode Pengiriman')
+                                            ->options([
+                                                'auto_courier' => 'Ekspedisi Reguler / Kargo Otomatis',
+                                                'manual_cargo_quote' => 'Konfirmasi Ongkir Kargo Manual',
+                                            ])
+                                            ->disabled()
+                                            ->dehydrated(false),
+                                    ]),
+
+                                Grid::make(2)
+                                    ->schema([
+                                        TextInput::make('shipping_cost')
+                                            ->label('Ongkos Kirim Final')
+                                            ->numeric()
+                                            ->prefix('Rp'),
+
+                                        TextInput::make('chargeable_weight_gram')
+                                            ->label('Berat Tagih (Volumetrik/Aktual)')
+                                            ->numeric()
+                                            ->suffix('g')
+                                            ->disabled()
+                                            ->dehydrated(false),
+                                    ]),
+
+                                Textarea::make('shipping_notes')
+                                    ->label('Catatan Ongkir / Kargo (Admin)')
+                                    ->rows(2)
+                                    ->placeholder('Contoh: Estimasi kargo 3-5 hari via Indah Cargo'),
 
                                 TextInput::make('courier_name')
                                     ->label('Nama Kurir')

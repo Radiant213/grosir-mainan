@@ -1,6 +1,5 @@
 @php
     $frontendUrl = config('app.frontend_url', '/');
-    $isAdmin = auth()->user()?->role === 'admin';
 @endphp
 <div style="border-top: 1px solid rgba(148, 163, 184, 0.15); margin-top: auto; padding: 12px 14px 16px;">
     {{-- Expanded Mode: Unified Card Container --}}
@@ -20,26 +19,6 @@
             </span>
             <span style="font-size: 0.75rem; opacity: 0.5;">←</span>
         </a>
-
-        @if($isAdmin)
-        <div style="height: 1px; background: rgba(148, 163, 184, 0.15); margin: 2px 4px;"></div>
-
-        {{-- Buka Studio Konten (CMS) --}}
-        <a href="/cms" target="_self" 
-           style="display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 8px; font-size: 0.78rem; font-weight: 600; text-decoration: none; color: inherit; transition: all 0.15s ease;"
-           onmouseover="this.style.background='rgba(99, 102, 241, 0.12)'; this.style.color='#4f46e5';"
-           onmouseout="this.style.background='transparent'; this.style.color='inherit';">
-            <span style="display: flex; align-items: center; gap: 9px;">
-                <span style="display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 7px; background: rgba(99, 102, 241, 0.18); color: #6366f1; flex-shrink: 0;">
-                    <svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                    </svg>
-                </span>
-                <span>Buka Studio Konten (CMS)</span>
-            </span>
-            <span style="font-size: 0.75rem; opacity: 0.5;">✎</span>
-        </a>
-        @endif
     </div>
 
     {{-- Collapsed Mode --}}

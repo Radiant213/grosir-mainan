@@ -27,9 +27,16 @@ class SettingForm
                     ])
                     ->default('text')
                     ->required(),
-                \Filament\Forms\Components\TextInput::make('group')
+                \Filament\Forms\Components\Select::make('group')
+                    ->label('Grup Pengaturan')
+                    ->options([
+                        'wholesale' => 'Grosir',
+                        'shipping' => 'Pengiriman & Kargo',
+                        'whatsapp' => 'WhatsApp',
+                        'general' => 'Umum',
+                    ])
                     ->default('general')
-                    ->maxLength(255),
+                    ->required(),
             ]);
     }
 }

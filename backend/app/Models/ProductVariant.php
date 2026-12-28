@@ -37,6 +37,22 @@ class ProductVariant extends Model
         return $this->belongsTo(Product::class);
     }
 
+    public function setImagePathAttribute($value): void
+    {
+        if (blank($value)) {
+            $this->attributes['image_path'] = null;
+            return;
+        }
+
+        $clean = trim((string) $value);
+        if (str_starts_with($clean, 'http://') || str_starts_with($clean, 'https://')) {
+            $this->attributes['image_path'] = $clean;
+            return;
+        }
+
+        $this->attributes['image_path'] = \App\Services\MediaUrlService::convertToWebp($clean);
+    }
+
     public function getImageUrlAttribute(): ?string
     {
         if (blank($this->image_path)) {

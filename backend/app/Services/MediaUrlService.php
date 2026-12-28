@@ -386,4 +386,89 @@ class MediaUrlService
         $stored = self::downloadAndStoreImage($url, 'products');
         return $stored ?: $url;
     }
+
+    /**
+     * Convert a local raster image on storage disk to compressed WebP using PHP GD.
+     * Preserves alpha transparency for PNG/GIF, downscales widths above $maxWidth,
+     * and deletes the original file after successful conversion.
+     */
+    public static function convertToWebp(
+        string $storagePath,
+        string $disk = 'public',
+        int $quality = 82,
+        int $maxWidth = 1600
+    ): string {
+        if (! extension_loaded('gd') || ! function_exists('imagewebp')) {
+            return $storagePath;
+        }
+
+        $cleanPath = ltrim(preg_replace('#^/?storage/#', '', trim($storagePath)), '/');
+        if ($cleanPath === '' || str_starts_with($cleanPath, 'http://') || str_starts_with($cleanPath, 'https://')) {
+            return $storagePath;
+        }
+
+        $ext = strtolower(pathinfo($cleanPath, PATHINFO_EXTENSION));
+        if (! in_array($ext, ['jpg', 'jpeg', 'png', 'gif'], true)) {
+            return $cleanPath;
+        }
+
+        $storage = Storage::disk($disk);
+        if (! $storage->exists($cleanPath)) {
+            return $cleanPath;
+        }
+
+        $absPath = $storage->path($cleanPath);
+        $image = match ($ext) {
+            'jpg', 'jpeg' => @imagecreatefromjpeg($absPath),
+            'png' => @imagecreatefrompng($absPath),
+            'gif' => @imagecreatefromgif($absPath),
+            default => false,
+        };
+
+        if (! $image) {
+            return $cleanPath;
+        }
+
+        try {
+            if (in_array($ext, ['png', 'gif'], true)) {
+                imagepalettetotruecolor($image);
+                imagealphablending($image, true);
+                imagesavealpha($image, true);
+            }
+
+            $width = imagesx($image);
+            $height = imagesy($image);
+
+            if ($width > $maxWidth && $height > 0) {
+                $newHeight = (int) round(($height * $maxWidth) / $width);
+                $resized = imagecreatetruecolor($maxWidth, $newHeight);
+                imagealphablending($resized, false);
+                imagesavealpha($resized, true);
+                $transparent = imagecolorallocatealpha($resized, 0, 0, 0, 127);
+                imagefilledrectangle($resized, 0, 0, $maxWidth, $newHeight, $transparent);
+                imagecopyresampled($resized, $image, 0, 0, 0, 0, $maxWidth, $newHeight, $width, $height);
+                imagedestroy($image);
+                $image = $resized;
+            }
+
+            $dir = pathinfo($cleanPath, PATHINFO_DIRNAME);
+            $basename = pathinfo($cleanPath, PATHINFO_FILENAME);
+            $webpPath = ($dir !== '.' && $dir !== '' ? $dir . '/' : '') . $basename . '.webp';
+            $webpAbsPath = $storage->path($webpPath);
+
+            if (@imagewebp($image, $webpAbsPath, $quality) && file_exists($webpAbsPath) && filesize($webpAbsPath) > 0) {
+                if ($webpPath !== $cleanPath) {
+                    $storage->delete($cleanPath);
+                }
+
+                return $webpPath;
+            }
+        } catch (\Throwable $e) {
+            Log::warning('WebP conversion failed for ' . $cleanPath . ': ' . $e->getMessage());
+        } finally {
+            imagedestroy($image);
+        }
+
+        return $cleanPath;
+    }
 }

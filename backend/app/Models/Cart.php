@@ -22,9 +22,7 @@ class Cart extends Model
 
     public function getTotalAttribute(): float
     {
-        return $this->items->sum(function ($item) {
-            return $item->product->effective_price * $item->quantity;
-        });
+        return (float) $this->items->sum(fn (CartItem $item) => $item->subtotal);
     }
 
     public function getTotalItemsAttribute(): int

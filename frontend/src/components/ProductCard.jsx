@@ -1,20 +1,34 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, Star, ShoppingCart } from 'lucide-react';
+import { Heart, ShoppingCart, Lock, ShieldCheck, Package } from 'lucide-react';
 import { formatCurrency } from '@shared/utils/formatCurrency';
+import { getLowestTierPrice, getProductTiers } from '@shared/utils/wholesalePrice';
 import { useCart } from '@shared/context/CartContext';
 import { useWishlist } from '@shared/context/WishlistContext';
-import { useLanguage } from '@shared/context/LanguageContext';
 import { useToast } from './Toast';
+
+const FALLBACK_IMG = 'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?auto=format&fit=crop&w=600&q=80';
 
 const ProductCard = ({ product }) => {
   const { addToCart, setIsDrawerOpen } = useCart();
   const { isWishlisted, toggleWishlist } = useWishlist();
-  const { t } = useLanguage();
   const { addToast } = useToast();
 
   const wishlisted = isWishlisted(product.id);
-  const primaryImg = product.primary_image?.image_path || product.images?.[0]?.image_path || 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80';
+  const primaryImg =
+    product.primary_image?.image_path ||
+    product.images?.[0]?.image_path ||
+    product.thumbnail_url ||
+    FALLBACK_IMG;
+
+  const isLocked = Boolean(product.wholesale_price_locked);
+  const tiers = getProductTiers(product, null);
+  const hasWholesaleTiers = !isLocked && tiers.length > 0;
+  const startingPrice = hasWholesaleTiers
+    ? getLowestTierPrice(product)
+    : Number(product.effective_price ?? product.sale_price ?? product.price ?? 0);
+  const moq = Number(product.moq ?? 1);
+  const stock = Number(product.stock ?? 0);
 
   const handleQuickAdd = async (e) => {
     e.preventDefault();
@@ -22,11 +36,11 @@ const ProductCard = ({ product }) => {
     try {
       await addToCart(product.id, 1);
       addToast({
-        title: t('card_add_cart'),
-        message: `${product.name} telah ditambahkan ke keranjang belanja.`,
+        title: 'Ditambahkan ke Keranjang',
+        message: `${product.name} berhasil masuk ke keranjang grosir.`,
         type: 'success',
         action: {
-          label: 'Buka Keranjang &rarr;',
+          label: 'Buka Keranjang →',
           onClick: () => setIsDrawerOpen(true),
         },
       });
@@ -45,116 +59,157 @@ const ProductCard = ({ product }) => {
     toggleWishlist(product.id);
     addToast({
       title: wishlisted ? 'Dihapus dari Wishlist' : 'Disimpan ke Wishlist',
-      message: `${product.name} ${wishlisted ? 'dihapus dari' : 'ditambahkan ke'} koleksi wishlist Anda.`,
+      message: `${product.name} ${wishlisted ? 'dihapus dari' : 'ditambahkan ke'} daftar simpan.`,
       type: 'info',
     });
   };
 
-  const discountPercent = product.discount_percent || (product.sale_price ? Math.round(((product.price - product.sale_price) / product.price) * 100) : null);
-
   return (
-    <div className="product-card group relative bg-white border border-slate-200/90 rounded-2xl overflow-hidden flex flex-col cursor-pointer">
-      {/* Image Container */}
-      <Link to={`/products/${product.slug}`} className="relative block aspect-square bg-slate-50 overflow-hidden">
-        <img
-          src={primaryImg}
-          alt={product.name}
-          referrerPolicy="no-referrer"
-          onError={(e) => {
-            if (e.currentTarget.src !== 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80') {
-              e.currentTarget.src = 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80';
-            }
-          }}
-          className="product-img w-full h-full object-cover object-center"
-          loading="lazy"
-        />
+    <article className="product-card group bg-white border border-outline-variant rounded-xl p-4 flex flex-col justify-between gap-3 text-left h-full">
+      <div className="flex flex-col gap-2.5">
+        {/* Image Container */}
+        <Link
+          to={`/products/${product.slug}`}
+          className="relative block rounded-lg bg-surface-low overflow-hidden border border-outline-variant aspect-[4/3]"
+        >
+          <img
+            src={primaryImg}
+            alt={product.name}
+            referrerPolicy="no-referrer"
+            onError={(e) => {
+              e.currentTarget.onerror = null;
+              e.currentTarget.src = FALLBACK_IMG;
+            }}
+            className="product-img w-full h-full object-contain bg-white p-2"
+            loading="lazy"
+          />
 
-        {/* Hover Subtle Dark Overlay for Contrast */}
-        <div className="product-overlay-glow absolute inset-0 bg-slate-950/15 opacity-0 transition-opacity duration-300 pointer-events-none" />
+          {/* Top Left Badges: SNI */}
+          <div className="absolute top-2.5 left-2.5 flex flex-col gap-1 z-10">
+            {product.is_sni && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sni-surface text-sni-text text-[11px] font-bold tracking-wide">
+                <ShieldCheck size={12} />
+                SNI
+              </span>
+            )}
+          </div>
 
-        {/* Badges */}
-        <div className="absolute top-3 left-3 flex flex-col gap-1.5 z-10">
-          {discountPercent && (
-            <span className="px-2.5 py-1 bg-emerald-800 text-white text-[10px] font-bold rounded-lg tracking-wider shadow-sm">
-              {t('card_save')} {discountPercent}%
-            </span>
-          )}
-          {product.is_featured && !discountPercent && (
-            <span className="px-2.5 py-1 bg-slate-900 text-white text-[10px] font-bold rounded-lg tracking-wider shadow-sm">
-              {t('card_featured')}
+          {/* Top Right: Wholesale / Lock badge + Wishlist */}
+          <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5 z-10">
+            {hasWholesaleTiers && (
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-surface text-amber-text text-[11px] font-semibold">
+                Harga Grosir
+              </span>
+            )}
+            {isLocked && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-[11px] font-semibold border border-outline-variant">
+                <Lock size={11} />
+                Grosir
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={handleWishlistClick}
+              aria-label={wishlisted ? 'Hapus dari wishlist' : 'Simpan ke wishlist'}
+              className="w-7 h-7 rounded-full bg-white/95 border border-outline-variant flex items-center justify-center text-outline hover:text-red-600 transition-colors shadow-sm"
+            >
+              <Heart
+                size={13}
+                className={wishlisted ? 'fill-red-500 text-red-500 animate-pop' : ''}
+              />
+            </button>
+          </div>
+        </Link>
+
+        {/* SKU & Age Range */}
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="font-mono font-medium text-on-surface-variant truncate">
+            {product.sku || '-'}
+          </span>
+          {product.age_range && (
+            <span className="text-on-surface-variant font-semibold shrink-0 px-1.5 py-0.5 rounded-md bg-surface-container">
+              {product.age_range}
             </span>
           )}
         </div>
 
-        {/* Wishlist Button with rich micro-animation */}
-        <button
-          onClick={handleWishlistClick}
-          className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/95 backdrop-blur-md flex items-center justify-center text-slate-700 hover:text-red-500 shadow-md transition-all hover:scale-115 active:scale-90 z-10 hover:bg-white"
-          title={wishlisted ? 'Hapus dari Wishlist' : 'Tambah ke Wishlist'}
+        {/* Title */}
+        <Link
+          to={`/products/${product.slug}`}
+          className="text-[15px] font-semibold text-deep-navy hover:text-cobalt-blue line-clamp-2 leading-snug transition-colors min-h-[2.6rem]"
         >
-          <Heart
-            size={15}
-            className={wishlisted ? 'fill-red-500 text-red-500 animate-pop' : 'text-slate-600'}
-            strokeWidth={2.2}
-          />
-        </button>
+          {product.name}
+        </Link>
 
-        {/* Quick Add Overlay on desktop hover */}
-        <div className="product-quick-add absolute inset-x-3 bottom-3 hidden sm:block z-10">
-          <button
-            onClick={handleQuickAdd}
-            className="w-full py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-xl flex items-center justify-center gap-2 backdrop-blur-sm transition-all active:scale-95 hover:bg-emerald-900"
+        {/* MOQ & Carton Pack */}
+        <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-orange-surface text-orange-text font-semibold">
+            Min. {moq} pcs
+          </span>
+          {product.pcs_per_carton ? (
+            <span className="inline-flex items-center gap-1 text-on-surface-variant font-medium">
+              <Package size={12} className="text-outline" />
+              Isi {product.pcs_per_carton} pcs/dus
+            </span>
+          ) : null}
+        </div>
+      </div>
+
+      {/* Price, Stock & Action */}
+      <div className="pt-3 border-t border-outline-variant flex flex-col gap-2.5 mt-auto">
+        <div className="flex items-baseline justify-between gap-2 tabular-nums">
+          <div>
+            {hasWholesaleTiers ? (
+              <p className="text-[17px] font-bold text-cobalt-blue leading-tight">
+                Mulai {formatCurrency(startingPrice)}
+                <span className="text-xs font-medium text-on-surface-variant">/pcs</span>
+              </p>
+            ) : (
+              <div>
+                <p className="text-[17px] font-bold text-deep-navy leading-tight">
+                  {formatCurrency(startingPrice)}
+                  <span className="text-xs font-medium text-on-surface-variant">/pcs</span>
+                </p>
+                {isLocked && (
+                  <p className="text-[11px] font-medium text-amber-text mt-0.5">
+                    Login untuk lihat tier grosir
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+          <span
+            className={`text-xs font-semibold shrink-0 ${
+              stock <= 0
+                ? 'text-red-600'
+                : stock <= 10
+                  ? 'text-amber-text'
+                  : 'text-sni-success'
+            }`}
           >
-            <ShoppingCart size={14} />
-            <span>{t('card_add_cart')}</span>
+            {stock <= 0 ? 'Habis' : `Stok ${stock}`}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Link
+            to={`/products/${product.slug}`}
+            className="flex-1 py-2 px-3 rounded-lg bg-cobalt-soft text-cobalt-dark hover:bg-cobalt-blue hover:text-white text-xs font-semibold text-center transition-colors"
+          >
+            {hasWholesaleTiers ? 'Lihat Harga Bertingkat' : 'Lihat Detail'}
+          </Link>
+          <button
+            type="button"
+            disabled={stock <= 0}
+            onClick={handleQuickAdd}
+            title="Tambah 1 pcs ke keranjang"
+            className="p-2 rounded-lg bg-wholesale-tertiary text-white hover:bg-wholesale-orange disabled:bg-surface-high disabled:text-outline transition-colors shrink-0"
+          >
+            <ShoppingCart size={15} />
           </button>
         </div>
-      </Link>
-
-      {/* Content Container */}
-      <div className="p-4 sm:p-5 flex flex-col flex-1 text-left">
-        {/* Category & Rating */}
-        <div className="flex items-center justify-between text-xs text-slate-500 mb-2">
-          <span className="truncate uppercase tracking-wider text-[10px] font-bold text-slate-400">
-            {product.category?.name || 'Umum'}
-          </span>
-          <div className="flex items-center gap-1 text-slate-700 bg-slate-50 px-2 py-0.5 rounded-lg border border-slate-100 shadow-2xs">
-            <Star size={11} className="fill-amber-400 text-amber-400" />
-            <span className="font-bold text-[11px]">
-              {Number(product.avg_rating || 5.0).toFixed(1)}
-            </span>
-          </div>
-        </div>
-
-        {/* Product Title */}
-        <h3 className="text-xs sm:text-sm font-bold text-slate-900 line-clamp-2 leading-snug mb-3 group-hover:text-emerald-800 transition-colors">
-          <Link to={`/products/${product.slug}`}>
-            {product.name}
-          </Link>
-        </h3>
-
-        {/* Price Row */}
-        <div className="mt-auto pt-2 flex items-baseline gap-2">
-          <span className="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight">
-            {formatCurrency(product.effective_price || product.sale_price || product.price)}
-          </span>
-          {(product.sale_price || product.discount_percent) && (
-            <span className="text-[11px] text-slate-400 line-through font-medium">
-              {formatCurrency(product.price)}
-            </span>
-          )}
-        </div>
-
-        {/* Mobile Quick Add Button */}
-        <button
-          onClick={handleQuickAdd}
-          className="mt-3 sm:hidden w-full py-2.5 px-3 bg-slate-900 active:bg-slate-800 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 shadow-xs"
-        >
-          <ShoppingCart size={13} />
-          <span>{t('card_quick_add')}</span>
-        </button>
       </div>
-    </div>
+    </article>
   );
 };
 

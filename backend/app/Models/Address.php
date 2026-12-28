@@ -17,6 +17,7 @@ class Address extends Model
         'address_line',
         'city',
         'postal_code',
+        'area_id',
         'is_primary',
         'notes',
     ];

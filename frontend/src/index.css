@@ -1,37 +1,66 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
-@layer base {
-  :root {
-    --font-heading: 'Plus Jakarta Sans', sans-serif;
-    --font-sans: 'Inter', sans-serif;
-  }
+@theme {
+  /* GrosirMainan B2B Portal — Stitch Design Tokens */
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-heading: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
 
+  --color-cobalt-blue: #1D4ED8;
+  --color-cobalt-dark: #1E3A8A;
+  --color-cobalt-soft: #EFF6FF;
+  --color-deep-navy: #0F172A;
+
+  --color-wholesale-amber: #F59E0B;
+  --color-wholesale-orange: #EA580C;
+  --color-wholesale-tertiary: #C2410C;
+  --color-amber-surface: #FEF3C7;
+  --color-amber-text: #92400E;
+  --color-orange-surface: #FFEDD5;
+  --color-orange-text: #7C2D12;
+
+  --color-sni-success: #15803D;
+  --color-sni-surface: #DCFCE7;
+  --color-sni-text: #14532D;
+
+  --color-canvas: #F8FAFC;
+  --color-surface: #FFFFFF;
+  --color-surface-low: #F8FAFC;
+  --color-surface-container: #F1F5F9;
+  --color-surface-high: #E2E8F0;
+  --color-outline: #64748B;
+  --color-outline-variant: #E2E8F0;
+  --color-on-surface: #0F172A;
+  --color-on-surface-variant: #475569;
+
+  --radius-badge: 6px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --shadow-card-hover: 0 10px 24px -10px rgba(15, 23, 42, 0.14);
+}
+
+@layer base {
   html {
     scroll-behavior: smooth;
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: #FAFAFA;
-    color: #0F172A;
+    background-color: var(--color-canvas);
+    color: var(--color-deep-navy);
     margin: 0;
     padding: 0;
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
   }
 
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6 {
+  h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-heading);
     letter-spacing: -0.02em;
   }
 
-  /* Universal pointer cursor for interactive elements */
   button,
   [role="button"],
   input[type="button"],
@@ -50,11 +79,15 @@
   }
 }
 
-/* Animations */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Crisp functional transitions matching Stitch motion tokens */
 @keyframes pageSwipeUp {
   0% {
     opacity: 0;
-    transform: translateY(22px);
+    transform: translateY(14px);
   }
   100% {
     opacity: 1;
@@ -63,16 +96,14 @@
 }
 
 .page-swipe-up {
-  animation: pageSwipeUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  will-change: transform, opacity;
+  animation: pageSwipeUp 0.22s cubic-bezier(0.2, 0, 0, 1) forwards;
 }
 
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
-
   to {
     opacity: 1;
     transform: translateY(0);
@@ -82,40 +113,11 @@
 @keyframes slideInRight {
   from {
     opacity: 0;
-    transform: translateX(20px);
+    transform: translateX(24px);
   }
-
   to {
     opacity: 1;
     transform: translateX(0);
-  }
-}
-
-@keyframes pulseSubtle {
-
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-
-  50% {
-    opacity: 0.85;
-    transform: scale(1.03);
-  }
-}
-
-@keyframes pop {
-  0% {
-    transform: scale(0.9);
-  }
-
-  50% {
-    transform: scale(1.15);
-  }
-
-  100% {
-    transform: scale(1);
   }
 }
 
@@ -123,171 +125,56 @@
   0% {
     background-position: -200% 0;
   }
-
   100% {
     background-position: 200% 0;
   }
 }
 
-@keyframes wiggle {
-
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-
-  25% {
-    transform: rotate(-8deg);
-  }
-
-  75% {
-    transform: rotate(8deg);
-  }
-}
-
-@keyframes floatSubtle {
-
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-
-  50% {
-    transform: translateY(-4px);
-  }
-}
-
-@keyframes heartbeat {
-
-  0%,
-  100% {
-    transform: scale(1);
-  }
-
-  25% {
-    transform: scale(1.18);
-  }
-
-  50% {
-    transform: scale(0.95);
-  }
-
-  75% {
-    transform: scale(1.12);
-  }
+@keyframes pop {
+  0% { transform: scale(0.92); }
+  50% { transform: scale(1.12); }
+  100% { transform: scale(1); }
 }
 
 .animate-fade-in {
-  animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeIn 0.22s cubic-bezier(0.2, 0, 0, 1) forwards;
 }
 
 .animate-slide-in-right {
-  animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: slideInRight 0.22s cubic-bezier(0.2, 0, 0, 1) forwards;
 }
 
 .animate-pop {
-  animation: pop 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-@keyframes scaleUp {
-  0% {
-    opacity: 0;
-    transform: scale(0.92) translateY(8px);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
-.animate-scale-up {
-  animation: scaleUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: pop 0.18s ease-out forwards;
 }
 
 .animate-shimmer {
-  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+  background: linear-gradient(90deg, #F1F5F9 25%, #E2E8F0 50%, #F1F5F9 75%);
   background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
+  animation: shimmer 1.4s infinite;
 }
 
-.animate-wiggle {
-  animation: wiggle 0.5s ease-in-out;
+/* Product Card crisp B2B hover */
+.product-card {
+  box-shadow: var(--shadow-card);
+  transition: transform 0.18s ease-out, box-shadow 0.18s ease-out, border-color 0.12s ease-out;
 }
 
-.animate-heartbeat {
-  animation: heartbeat 0.6s ease-in-out;
+.product-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-hover);
+  border-color: var(--color-cobalt-blue);
 }
 
-.animate-float {
-  animation: floatSubtle 3s ease-in-out infinite;
+.product-card .product-img {
+  transition: transform 0.35s ease-out;
 }
 
-@keyframes cartBounce {
-  0%, 100% { transform: rotate(0deg) scale(1); }
-  25% { transform: rotate(-14deg) scale(1.18); }
-  50% { transform: rotate(10deg) scale(1.15); }
-  75% { transform: rotate(-5deg) scale(1.08); }
+.product-card:hover .product-img {
+  transform: scale(1.04);
 }
 
-@keyframes spinSearch {
-  0% { transform: rotate(0deg) scale(1); }
-  50% { transform: rotate(40deg) scale(1.2); }
-  100% { transform: rotate(12deg) scale(1.1); }
-}
-
-@keyframes heartThrob {
-  0%, 100% { transform: scale(1); }
-  25% { transform: scale(1.28); }
-  50% { transform: scale(1.06); }
-  75% { transform: scale(1.22); }
-}
-
-.hover-cart-bounce:hover svg,
-.group:hover .group-hover-cart-bounce {
-  animation: cartBounce 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-.hover-spin-search:hover svg,
-.group:hover .group-hover-spin-search {
-  animation: spinSearch 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-.hover-heart-throb:hover svg,
-.group:hover .group-hover-heart-throb {
-  animation: heartThrob 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-/* Spring bounce utilities for playful pop-up micro-interactions */
-.hover-pop-bounce {
-  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, color 0.15s ease, background-color 0.15s ease !important;
-}
-
-.hover-pop-bounce:hover {
-  transform: translateY(-2px) scale(1.08) !important;
-}
-
-.hover-pop-bounce:active {
-  transform: translateY(0) scale(0.95) !important;
-}
-
-.hover-pop-lift {
-  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease !important;
-}
-
-.hover-pop-lift:hover {
-  transform: translateY(-3px) scale(1.05) !important;
-}
-
-.hover-pop-lift:active {
-  transform: translateY(0) scale(0.95) !important;
-}
-
-/* Smooth custom transitions */
-.transition-all-custom {
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-/* Custom subtle scrollbar */
+/* Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -306,94 +193,54 @@
   background: #94A3B8;
 }
 
-/* Bulletproof Product Card Hover Micro-Interactions */
-.product-card {
-  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease !important;
-  will-change: transform, box-shadow;
-}
-
-.product-card:hover {
-  transform: translateY(-8px) scale(1.01) !important;
-  box-shadow: 0 20px 30px -10px rgba(15, 23, 42, 0.18), 0 8px 12px -6px rgba(15, 23, 42, 0.08) !important;
-  border-color: #0f172a !important;
-}
-
-.product-card .product-img {
-  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1) !important;
-}
-
-.product-card:hover .product-img {
-  transform: scale(1.1) !important;
-}
-
-.product-card .product-quick-add {
-  opacity: 0;
-  transform: translateY(12px);
-  transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
-}
-
-.product-card:hover .product-quick-add {
-  opacity: 1 !important;
-  transform: translateY(0) !important;
-}
-
-.product-card:hover .product-overlay-glow {
-  opacity: 1 !important;
-}
-
 /* Rich Description / HTML styling */
 .rich-description {
   color: #334155;
   font-size: 0.875rem;
-  line-height: 1.75;
+  line-height: 1.7;
 }
 
 .rich-description h1,
 .rich-description h2,
 .rich-description h3,
 .rich-description h4 {
-  color: #0f172a;
+  color: #0F172A;
   font-weight: 700;
-  margin-top: 1.5rem;
-  margin-bottom: 0.75rem;
+  margin-top: 1.25rem;
+  margin-bottom: 0.5rem;
 }
 
 .rich-description p {
-  margin-bottom: 1rem;
+  margin-bottom: 0.875rem;
 }
 
 .rich-description ul,
 .rich-description ol {
   margin-top: 0.5rem;
-  margin-bottom: 1rem;
+  margin-bottom: 0.875rem;
   padding-left: 1.5rem;
 }
 
-.rich-description ul {
-  list-style-type: disc;
-}
-
-.rich-description ol {
-  list-style-type: decimal;
-}
+.rich-description ul { list-style-type: disc; }
+.rich-description ol { list-style-type: decimal; }
 
 .rich-description img {
   display: block;
   max-width: 100%;
   height: auto;
-  border-radius: 1rem;
-  margin: 1.5rem auto;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+  border-radius: 0.75rem;
+  margin: 1.25rem auto;
+  border: 1px solid #E2E8F0;
 }
 
 .rich-description a {
-  color: #065f46;
+  color: #1D4ED8;
   text-decoration: underline;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .rich-description blockquote {
-  border-left: 4px solid #10b981;
+  border-left: 4px solid #1D4ED8;
   padding-left: 1rem;
   font-style: italic;
   color: #475569;

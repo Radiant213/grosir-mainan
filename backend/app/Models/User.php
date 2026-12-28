@@ -49,17 +49,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 
     public function canAccessPanel(Panel $panel): bool
     {
-        // Admin can access ALL panels (admin + cms)
-        if ($this->role === 'admin') {
-            return true;
-        }
-
-        // Content Editor can only access CMS panel
-        if ($this->role === 'content_editor' && $panel->getId() === 'cms') {
-            return true;
-        }
-
-        return false;
+        return $this->role === 'admin' && $panel->getId() === 'admin';
     }
 
     protected function casts(): array
@@ -112,6 +102,6 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 
     public function canManageCms(): bool
     {
-        return in_array($this->role, ['admin', 'content_editor']);
+        return $this->role === 'admin';
     }
 }

@@ -106,11 +106,12 @@ class ProductForm
                                                     ->default(0)
                                                     ->label('Jumlah Stok'),
 
-                                                TextInput::make('weight')
+                                                TextInput::make('weight_gram')
                                                     ->numeric()
+                                                    ->minValue(1)
                                                     ->suffix('g')
-                                                    ->default(100)
-                                                    ->label('Berat'),
+                                                    ->default(500)
+                                                    ->label('Berat (gram)'),
                                             ]),
                                     ]),
 
@@ -129,6 +130,139 @@ class ProductForm
                             ])
                             ->columnSpan(1),
                     ]),
+
+                // Full-Width Section: Info Grosir & Pengiriman
+                Section::make('Info Grosir & Pengiriman')
+                    ->description('Atribut khusus mainan (SNI, rentang usia), aturan pembelian grosir (MOQ, kelipatan, kartonan), serta dimensi paket untuk hitung berat volumetrik.')
+                    ->collapsible()
+                    ->schema([
+                        Grid::make(3)
+                            ->schema([
+                                Toggle::make('is_sni')
+                                    ->label('Produk Berlabel SNI')
+                                    ->default(false)
+                                    ->onColor('success')
+                                    ->inline(false)
+                                    ->live(),
+
+                                TextInput::make('sni_number')
+                                    ->label('Nomor SNI')
+                                    ->placeholder('Contoh: SNI ISO 8124-1:2010')
+                                    ->maxLength(255)
+                                    ->visible(fn ($get) => (bool) $get('is_sni')),
+
+                                TextInput::make('age_range')
+                                    ->label('Rentang Usia')
+                                    ->placeholder('Contoh: 3-5 Tahun')
+                                    ->datalist([
+                                        '0-2 Tahun',
+                                        '3-5 Tahun',
+                                        '6-8 Tahun',
+                                        '6+ Tahun',
+                                        '8+ Tahun',
+                                        'Semua Usia',
+                                    ])
+                                    ->maxLength(100),
+                            ]),
+
+                        Grid::make(3)
+                            ->schema([
+                                TextInput::make('moq')
+                                    ->label('MOQ (Minimum Beli)')
+                                    ->numeric()
+                                    ->minValue(1)
+                                    ->default(1)
+                                    ->suffix('pcs')
+                                    ->helperText('Hanya dipaksa saat toggle "Wajibkan MOQ" aktif'),
+
+                                TextInput::make('qty_step')
+                                    ->label('Kelipatan Beli (Step)')
+                                    ->numeric()
+                                    ->minValue(1)
+                                    ->default(1)
+                                    ->suffix('pcs'),
+
+                                TextInput::make('pcs_per_carton')
+                                    ->label('Isi per Dus / Karton')
+                                    ->numeric()
+                                    ->minValue(1)
+                                    ->suffix('pcs')
+                                    ->placeholder('Contoh: 24'),
+                            ]),
+
+                        Grid::make(3)
+                            ->schema([
+                                TextInput::make('length_cm')
+                                    ->label('Panjang Paket')
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->step('0.01')
+                                    ->suffix('cm'),
+
+                                TextInput::make('width_cm')
+                                    ->label('Lebar Paket')
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->step('0.01')
+                                    ->suffix('cm'),
+
+                                TextInput::make('height_cm')
+                                    ->label('Tinggi Paket')
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->step('0.01')
+                                    ->suffix('cm'),
+                            ]),
+                    ])
+                    ->columnSpanFull(),
+
+                // Full-Width Section: Tiered Wholesale Pricing
+                Section::make('Harga Grosir Bertingkat (Tiered Pricing)')
+                    ->description('Tentukan harga satuan lebih murah berdasarkan jumlah pembelian. Sistem otomatis memakai tier dengan Min. Qty tertinggi yang terpenuhi.')
+                    ->collapsible()
+                    ->schema([
+                        Repeater::make('priceTiers')
+                            ->relationship('priceTiers')
+                            ->label('Daftar Tier Harga')
+                            ->schema([
+                                Grid::make(3)
+                                    ->schema([
+                                        TextInput::make('min_qty')
+                                            ->label('Min. Qty (pcs)')
+                                            ->numeric()
+                                            ->minValue(1)
+                                            ->required()
+                                            ->placeholder('Contoh: 12'),
+
+                                        TextInput::make('price')
+                                            ->label('Harga Satuan Grosir')
+                                            ->numeric()
+                                            ->minValue(0)
+                                            ->prefix('Rp')
+                                            ->required()
+                                            ->placeholder('Contoh: 45000'),
+
+                                        Select::make('variant_id')
+                                            ->label('Khusus Variasi (Opsional)')
+                                            ->options(function ($record, $livewire) {
+                                                $product = $record?->product
+                                                    ?? (method_exists($livewire, 'getRecord') ? $livewire->getRecord() : null);
+                                                return $product?->variants()->pluck('name', 'id')->toArray() ?? [];
+                                            })
+                                            ->helperText('Kosongkan untuk berlaku ke semua variasi produk')
+                                            ->placeholder('Semua variasi')
+                                            ->searchable(),
+                                    ]),
+                            ])
+                            ->defaultItems(0)
+                            ->collapsible()
+                            ->itemLabel(fn (array $state): ?string =>
+                                filled($state['min_qty'] ?? null) && filled($state['price'] ?? null)
+                                    ? "Min. {$state['min_qty']} pcs → Rp " . number_format((float) $state['price'], 0, ',', '.') . '/pcs'
+                                    : 'Tier Harga Baru'
+                            ),
+                    ])
+                    ->columnSpanFull(),
 
                 // Full-Width Section 1: Main Product Showcase Video
                 Section::make('Video Showcase Produk (Utama)')

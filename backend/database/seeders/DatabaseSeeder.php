@@ -613,7 +613,10 @@ class DatabaseSeeder extends Seeder
             'gross_amount' => $sampleOrder->total,
         ]);
 
-        // Call CMS Seeder
-        $this->call(CmsSeeder::class);
+        // Call CMS & Wholesale Settings Seeders
+        $this->call([
+            CmsSeeder::class,
+            WholesaleSettingsSeeder::class,
+        ]);
     }
 }
