@@ -14,7 +14,7 @@
             padding: 0;
         }
         table { width: 100%; border-collapse: collapse; }
-        .kop-table { border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 16px; }
+        .kop-table { border-bottom: 2px solid #1d4ed8; padding-bottom: 12px; margin-bottom: 16px; }
         .kop-logo { max-height: 44px; max-width: 150px; margin-bottom: 4px; }
         .store-name { font-size: 16px; font-weight: bold; color: #0f172a; margin: 0; }
         .store-sub { font-size: 9.5px; color: #475569; margin-top: 2px; }
@@ -46,14 +46,14 @@
         }
         .items-table { margin-top: 16px; margin-bottom: 14px; }
         .items-table th {
-            background-color: #0f172a;
+            background-color: #1d4ed8;
             color: #ffffff;
             font-size: 9px;
             text-transform: uppercase;
             letter-spacing: 0.4px;
             padding: 8px 8px;
             text-align: left;
-            border: 1px solid #0f172a;
+            border: 1px solid #1d4ed8;
         }
         .items-table td {
             padding: 7px 8px;

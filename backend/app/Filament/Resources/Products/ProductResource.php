@@ -21,11 +21,22 @@ class ProductResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCube;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Katalog Produk';
+    protected static string|UnitEnum|null $navigationGroup = 'Katalog Mainan';
 
     protected static ?string $navigationLabel = 'Daftar Produk';
 
     protected static ?int $navigationSort = 1;
+
+    public static function getNavigationBadge(): ?string
+    {
+        $count = static::getModel()::where('is_active', true)->where('stock', '<=', 10)->count();
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeColor(): string | array | null
+    {
+        return 'warning';
+    }
 
     public static function form(Schema $schema): Schema
     {

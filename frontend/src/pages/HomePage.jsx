@@ -10,8 +10,8 @@ import {
   ChevronRight,
   Table2,
   CheckCircle2,
-  Mail,
-  Send,
+  MessageCircle,
+  Boxes,
 } from 'lucide-react';
 import productsApi from '@shared/api/products';
 import categoriesApi from '@shared/api/categories';
@@ -19,9 +19,18 @@ import settingsApi from '@shared/api/settings';
 import { useCms } from '@shared/context/CmsContext';
 import ProductCard from '../components/ProductCard';
 import CatalogDownloadButton from '../components/CatalogDownloadButton';
-import { useToast } from '../components/Toast';
 
 const AGE_PILLS = ['0-2 Tahun', '3-5 Tahun', '6-8 Tahun', '6+ Tahun'];
+
+const buildWhatsappLink = (rawNumber, brandName) => {
+  const digits = String(rawNumber || '').replace(/\D+/g, '');
+  if (!digits) return '';
+  const normalized = digits.startsWith('0') ? `62${digits.slice(1)}` : digits;
+  const text = encodeURIComponent(
+    `Halo admin ${brandName}, saya ingin konsultasi daftar harga partai besar / paket usaha grosir mainan.`
+  );
+  return `https://wa.me/${normalized}?text=${text}`;
+};
 
 const HeroSlider = ({ heroBanners, featuredProducts }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -112,8 +121,7 @@ const HeroSlider = ({ heroBanners, featuredProducts }) => {
 };
 
 const HomePage = () => {
-  const { addToast } = useToast();
-  const { homepageSections, banners, heroBanners, promoBanners } = useCms();
+  const { settings, homepageSections, banners, heroBanners, promoBanners } = useCms();
 
   const [featuredProducts, setFeaturedProducts] = useState([]);
   const [bestSellers, setBestSellers] = useState([]);
@@ -122,7 +130,6 @@ const HomePage = () => {
   const [publicSettings, setPublicSettings] = useState({ enable_catalog_download: true });
   const [activeTab, setActiveTab] = useState('featured');
   const [isLoading, setIsLoading] = useState(true);
-  const [newsletterEmail, setNewsletterEmail] = useState('');
 
   useEffect(() => {
     const fetchData = async () => {
@@ -151,17 +158,11 @@ const HomePage = () => {
     fetchData();
   }, []);
 
-  const handleNewsletterSubmit = (e) => {
-    e.preventDefault();
-    if (newsletterEmail) {
-      addToast({
-        title: 'Terdaftar di Daftar Promo Grosir',
-        message: `Info stok terbaru & promo kartonan akan dikirim ke ${newsletterEmail}.`,
-        type: 'success',
-      });
-      setNewsletterEmail('');
-    }
-  };
+  const brandName = settings?.site_name || 'Toko Grosir Mainan';
+  const waHref = buildWhatsappLink(
+    publicSettings.whatsapp_admin_number || settings?.site_whatsapp || '',
+    brandName
+  );
 
   const getDisplayedProducts = (limit = 6) => {
     let list = featuredProducts;
@@ -279,8 +280,8 @@ const HomePage = () => {
 
       case 'categories':
         return (
-          <section key={section.id || idx} className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-2 text-left">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <section key={section.id || idx} className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-2 text-left space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-[22px] font-bold text-deep-navy">
                 {config.title || 'Kategori & Kelompok Usia'}
               </h2>
@@ -288,36 +289,49 @@ const HomePage = () => {
                 to="/products"
                 className="inline-flex items-center gap-1 text-sm font-semibold text-cobalt-blue hover:underline"
               >
-                <span>Semua Kategori</span>
+                <span>Semua Produk</span>
                 <ChevronRight size={16} />
               </Link>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                to="/products"
-                className="px-4 py-2 rounded-full bg-cobalt-blue text-white text-sm font-semibold transition-colors"
-              >
-                Semua Produk
-              </Link>
-              {categories.slice(0, config.limit || 8).map((cat) => (
+            <div className="space-y-2.5">
+              <p className="text-xs font-semibold uppercase tracking-wide text-outline">
+                Kategori Mainan
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
                 <Link
-                  key={cat.id}
-                  to={`/products?category_id=${cat.id}`}
-                  className="px-4 py-2 rounded-full bg-white border border-outline-variant text-deep-navy hover:border-cobalt-blue hover:text-cobalt-blue text-sm font-semibold transition-colors"
+                  to="/products"
+                  className="px-4 py-2 rounded-full bg-cobalt-blue text-white text-sm font-semibold transition-colors"
                 >
-                  {cat.name}
+                  Semua Kategori
                 </Link>
-              ))}
-              {AGE_PILLS.map((age) => (
-                <Link
-                  key={age}
-                  to={`/products?age_range=${encodeURIComponent(age)}`}
-                  className="px-4 py-2 rounded-full bg-surface-container border border-outline-variant text-on-surface-variant hover:border-cobalt-blue hover:text-cobalt-blue text-sm font-semibold transition-colors"
-                >
-                  {age}
-                </Link>
-              ))}
+                {categories.slice(0, config.limit || 8).map((cat) => (
+                  <Link
+                    key={cat.id}
+                    to={`/products?category_id=${cat.id}`}
+                    className="px-4 py-2 rounded-full bg-white border border-outline-variant text-deep-navy hover:border-cobalt-blue hover:text-cobalt-blue text-sm font-semibold transition-colors"
+                  >
+                    {cat.name}
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2.5 pt-1">
+              <p className="text-xs font-semibold uppercase tracking-wide text-outline">
+                Pilih Berdasarkan Usia
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                {AGE_PILLS.map((age) => (
+                  <Link
+                    key={age}
+                    to={`/products?age_range=${encodeURIComponent(age)}`}
+                    className="px-4 py-1.5 rounded-full bg-cobalt-soft border border-cobalt-blue/20 text-cobalt-dark hover:bg-cobalt-blue hover:text-white text-sm font-semibold transition-colors"
+                  >
+                    {age}
+                  </Link>
+                ))}
+              </div>
             </div>
           </section>
         );
@@ -442,21 +456,41 @@ const HomePage = () => {
       }
 
       case 'brand_story': {
-        const points =
-          config.points && config.points.length > 0
-            ? config.points.map((p) => (typeof p === 'string' ? p : p.text))
-            : [
-                'Stok siap kirim langsung dari gudang operasional',
-                'Dukungan ekspedisi reguler dan kargo partai besar',
-                'Transparansi SKU, MOQ, isi karton, dan Invoice PDF resmi',
-              ];
+        const defaultPoints = [
+          {
+            title: 'Harga Transparan Langsung Gudang',
+            description: 'Tier harga grosir otomatis tanpa markup tersembunyi.',
+          },
+          {
+            title: 'Packing Aman + Opsi Kargo Hemat',
+            description: 'Dukungan JNE JTR, Indah Cargo, Sentral Cargo & konfirmasi ongkir manual.',
+          },
+          {
+            title: 'Invoice PDF Resmi & Support Reseller',
+            description: 'Setiap order otomatis menghasilkan invoice formal siap cetak.',
+          },
+        ];
+
+        const rawPoints = Array.isArray(config.points) && config.points.length > 0 ? config.points : defaultPoints;
+        const points = rawPoints
+          .map((p) => {
+            if (typeof p === 'string') return { title: p, description: '' };
+            const title = (p?.title || p?.text || '').trim();
+            const description = (p?.description || '').trim();
+            return title ? { title, description } : null;
+          })
+          .filter(Boolean);
+        const safePoints = points.length > 0 ? points : defaultPoints;
+
+        const rawBadge = config.badge || `Kenapa ${brandName}?`;
+        const safeBadge = /radiant/i.test(rawBadge) ? `Kenapa ${brandName}?` : rawBadge;
 
         return (
           <section key={section.id || idx} className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
             <div className="bg-deep-navy text-white rounded-xl p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center text-left">
               <div className="lg:col-span-7 space-y-4">
                 <span className="inline-block px-2.5 py-1 rounded-md bg-cobalt-blue text-white text-xs font-semibold uppercase tracking-wide">
-                  {config.badge || 'Mitra Toko & Reseller'}
+                  {safeBadge}
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-bold leading-snug">
                   {config.title || 'Supplier Mainan Praktis untuk Pengadaan Rutin'}
@@ -465,21 +499,26 @@ const HomePage = () => {
                   {config.subtitle ||
                     'Kelola kulakan toko lebih cepat melalui Mode Order Cepat, cek ongkir volumetrik real-time, dan unduh invoice pembukuan otomatis.'}
                 </p>
-                <div className="space-y-2 pt-1">
-                  {points.map((text, pIdx) => (
-                    <div key={pIdx} className="flex items-center gap-2.5 text-sm text-slate-100">
-                      <CheckCircle2 size={16} className="text-wholesale-amber shrink-0" />
-                      <span>{text}</span>
+                <div className="space-y-3 pt-1">
+                  {safePoints.map((point, pIdx) => (
+                    <div key={pIdx} className="flex items-start gap-2.5">
+                      <CheckCircle2 size={17} className="text-wholesale-amber shrink-0 mt-0.5" />
+                      <div className="leading-snug">
+                        <p className="text-sm font-semibold text-white">{point.title}</p>
+                        {point.description && (
+                          <p className="text-xs text-slate-300 mt-0.5">{point.description}</p>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
               </div>
               <div className="lg:col-span-5 flex flex-col gap-3">
                 <Link
-                  to="/products?view=table"
+                  to={config.cta_link || '/products?view=table'}
                   className="w-full py-3.5 px-5 rounded-lg bg-wholesale-tertiary hover:bg-wholesale-orange text-white text-sm font-semibold text-center transition-colors"
                 >
-                  Mulai Order Cepat Sekarang
+                  {config.cta_text || 'Mulai Order Cepat Sekarang'}
                 </Link>
                 <Link
                   to="/register"
@@ -493,43 +532,58 @@ const HomePage = () => {
         );
       }
 
-      case 'newsletter':
+      case 'newsletter': {
+        const isLegacyNewsletter = /diskon\s*15%|buletin/i.test(`${config.title || ''} ${config.subtitle || ''}`);
+        const ctaTitle = !config.title || isLegacyNewsletter
+          ? 'Butuh Daftar Harga Partai Besar atau Konsultasi Paket Usaha?'
+          : config.title;
+        const ctaSubtitle = !config.subtitle || isLegacyNewsletter
+          ? 'Unduh katalog harga grosir lengkap (PDF/Excel) atau hubungi admin kami via WhatsApp untuk rekomendasi stok terbaik toko Anda.'
+          : config.subtitle;
+
         return (
-          <section key={section.id || idx} className="max-w-3xl mx-auto px-4 sm:px-6 py-10 text-center">
-            <div className="bg-white border border-outline-variant rounded-xl p-8 shadow-sm space-y-3">
-              <div className="w-11 h-11 rounded-lg bg-cobalt-soft text-cobalt-blue flex items-center justify-center mx-auto">
-                <Mail size={20} />
+          <section key={section.id || idx} className="max-w-4xl mx-auto px-4 sm:px-6 py-10 text-center">
+            <div className="bg-white border border-outline-variant rounded-xl p-8 sm:p-10 shadow-sm space-y-4">
+              <div className="w-12 h-12 rounded-xl bg-cobalt-soft text-cobalt-blue flex items-center justify-center mx-auto">
+                <Boxes size={24} />
               </div>
-              <h2 className="text-xl font-bold text-deep-navy">
-                {config.title || 'Info Stok Masuk & Promo Kartonan'}
+              <h2 className="text-xl sm:text-2xl font-bold text-deep-navy max-w-2xl mx-auto leading-snug">
+                {ctaTitle}
               </h2>
-              <p className="text-sm text-on-surface-variant max-w-md mx-auto">
-                {config.subtitle ||
-                  'Dapatkan pemberitahuan produk mainan baru dan daftar harga musiman langsung ke email Anda.'}
+              <p className="text-sm text-on-surface-variant max-w-xl mx-auto leading-relaxed">
+                {ctaSubtitle}
               </p>
-              <form
-                onSubmit={handleNewsletterSubmit}
-                className="flex flex-col sm:flex-row gap-2 max-w-md mx-auto pt-2"
-              >
-                <input
-                  type="email"
-                  required
-                  value={newsletterEmail}
-                  onChange={(e) => setNewsletterEmail(e.target.value)}
-                  placeholder="email@tokoanda.com"
-                  className="flex-1 px-3.5 py-2.5 rounded-lg border border-outline-variant bg-surface-low text-sm focus:bg-white focus:border-cobalt-blue focus:ring-2 focus:ring-cobalt-soft focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 rounded-lg bg-cobalt-blue hover:bg-cobalt-dark text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
-                >
-                  <span>Daftar</span>
-                  <Send size={14} />
-                </button>
-              </form>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+                {enableCatalogDownload && (
+                  <CatalogDownloadButton
+                    variant="solid"
+                    label="Download Katalog Harga (PDF/XLSX)"
+                  />
+                )}
+                {waHref ? (
+                  <a
+                    href={waHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors"
+                  >
+                    <MessageCircle size={17} />
+                    <span>Hubungi Admin via WhatsApp</span>
+                  </a>
+                ) : (
+                  <Link
+                    to="/pages/contact"
+                    className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors"
+                  >
+                    <MessageCircle size={17} />
+                    <span>Hubungi Admin via WhatsApp</span>
+                  </Link>
+                )}
+              </div>
             </div>
           </section>
         );
+      }
 
       default:
         return null;

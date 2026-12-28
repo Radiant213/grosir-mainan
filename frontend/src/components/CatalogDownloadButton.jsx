@@ -3,7 +3,7 @@ import { FileDown, FileSpreadsheet, FileText, ChevronDown } from 'lucide-react';
 import catalogApi from '@shared/api/catalog';
 import { useToast } from './Toast';
 
-const CatalogDownloadButton = ({ className = '', variant = 'outline' }) => {
+const CatalogDownloadButton = ({ className = '', variant = 'outline', label = 'Download Katalog' }) => {
   const [open, setOpen] = useState(false);
   const [downloading, setDownloading] = useState(null);
   const ref = useRef(null);
@@ -55,7 +55,7 @@ const CatalogDownloadButton = ({ className = '', variant = 'outline' }) => {
       >
         <FileDown size={16} className="text-cobalt-blue shrink-0" />
         <span>
-          {downloading ? `Menyiapkan ${downloading.toUpperCase()}...` : 'Download Katalog'}
+          {downloading ? `Menyiapkan ${downloading.toUpperCase()}...` : label}
         </span>
         <ChevronDown
           size={15}

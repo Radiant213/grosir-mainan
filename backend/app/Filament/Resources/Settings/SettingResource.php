@@ -20,11 +20,13 @@ class SettingResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Pengaturan Sistem';
+    protected static bool $shouldRegisterNavigation = false;
 
-    protected static ?string $navigationLabel = 'Semua Pengaturan (Lanjutan)';
+    protected static string|\UnitEnum|null $navigationGroup = 'Toko & Pengaturan';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?string $navigationLabel = 'Pengaturan Lanjutan';
+
+    protected static ?int $navigationSort = 99;
 
     protected static ?string $recordTitleAttribute = 'label';
 

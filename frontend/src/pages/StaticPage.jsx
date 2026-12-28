@@ -34,7 +34,7 @@ export default function StaticPage() {
         if (isMounted) {
           if (res.data && res.data.success) {
             setPage(res.data.data);
-            document.title = `${res.data.data.title} | Radiant Studio`;
+            document.title = `${res.data.data.title} | Toko Grosir Mainan`;
           } else {
             setError('Halaman tidak ditemukan');
           }

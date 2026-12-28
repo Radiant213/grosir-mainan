@@ -20,8 +20,7 @@ class CmsSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1. Create or migrate Content Editor test account
-        // Migrate legacy editor email if present
+        // 1. Create or migrate Content Editor test account (non-destructive if already exists)
         $legacyEditor = User::where('email', 'editor@radiantstudio.com')->first();
         if ($legacyEditor) {
             $legacyEditor->update([
@@ -43,63 +42,65 @@ class CmsSeeder extends Seeder
             );
         }
 
-        // 2. Default CMS Settings (non-destructive: firstOrCreate preserves existing user edits)
+        // 2. Default CMS Settings — Toko Grosir Mainan B2B (non-destructive: firstOrCreate preserves admin edits)
         $settings = [
             // General
-            ['key' => 'site_name', 'label' => 'Nama Toko', 'value' => 'Radiant Studio', 'type' => 'text', 'group' => 'general'],
-            ['key' => 'site_tagline', 'label' => 'Tagline', 'value' => 'Premium E-Commerce Experience', 'type' => 'text', 'group' => 'general'],
-            ['key' => 'site_email', 'label' => 'Email Toko', 'value' => 'hello@radiantcode.web.id', 'type' => 'text', 'group' => 'general'],
-            ['key' => 'site_phone', 'label' => 'No. Telepon', 'value' => '+62 878-7844-4402', 'type' => 'text', 'group' => 'general'],
-            ['key' => 'site_whatsapp', 'label' => 'WhatsApp CS', 'value' => '+6287878444402', 'type' => 'text', 'group' => 'general'],
-            ['key' => 'site_address', 'label' => 'Alamat Toko', 'value' => 'Jl. Boulevard Raya Blok M No. 21, Jakarta Selatan, Indonesia', 'type' => 'textarea', 'group' => 'general'],
+            ['key' => 'site_name', 'label' => 'Nama Toko', 'value' => 'Toko Grosir Mainan', 'type' => 'text', 'group' => 'general'],
+            ['key' => 'site_tagline', 'label' => 'Tagline', 'value' => 'Pusat Grosir & Distributor Mainan Anak Ber-SNI', 'type' => 'text', 'group' => 'general'],
+            ['key' => 'site_email', 'label' => 'Email Toko', 'value' => 'admin@tokogrosirmainan.com', 'type' => 'text', 'group' => 'general'],
+            ['key' => 'site_phone', 'label' => 'No. Telepon', 'value' => '+62 812-3456-7890', 'type' => 'text', 'group' => 'general'],
+            ['key' => 'site_whatsapp', 'label' => 'WhatsApp CS', 'value' => '+6281234567890', 'type' => 'text', 'group' => 'general'],
+            ['key' => 'site_address', 'label' => 'Alamat Gudang', 'value' => 'Kawasan Pergudangan Sentra Niaga Blok B No. 12, Tangerang, Banten', 'type' => 'textarea', 'group' => 'general'],
             ['key' => 'site_currency', 'label' => 'Mata Uang', 'value' => 'IDR', 'type' => 'text', 'group' => 'general'],
-            ['key' => 'copyright_text', 'label' => 'Copyright', 'value' => '© {year} Radiant Studio. Hak cipta dilindungi undang-undang.', 'type' => 'text', 'group' => 'general'],
-            ['key' => 'powered_by_text', 'label' => 'Powered By', 'value' => 'Powered by Radiant Studio Commerce Engine', 'type' => 'text', 'group' => 'general'],
+            ['key' => 'copyright_text', 'label' => 'Copyright', 'value' => '© {year} Toko Grosir Mainan. Hak cipta dilindungi undang-undang.', 'type' => 'text', 'group' => 'general'],
+            ['key' => 'powered_by_text', 'label' => 'Powered By', 'value' => 'Platform Grosir Mainan B2B • Invoice Resmi PDF', 'type' => 'text', 'group' => 'general'],
             ['key' => 'maintenance_mode', 'label' => 'Maintenance Mode', 'value' => '0', 'type' => 'boolean', 'group' => 'general'],
+            ['key' => 'enable_language_switcher', 'label' => 'Tampilkan Pengganti Bahasa (ID/EN)', 'value' => '0', 'type' => 'boolean', 'group' => 'general'],
 
             // Branding
-            ['key' => 'primary_color', 'label' => 'Warna Primer', 'value' => '#0f172a', 'type' => 'color', 'group' => 'branding'],
-            ['key' => 'accent_color', 'label' => 'Warna Aksen', 'value' => '#059669', 'type' => 'color', 'group' => 'branding'],
+            ['key' => 'primary_color', 'label' => 'Warna Primer', 'value' => '#0F172A', 'type' => 'color', 'group' => 'branding'],
+            ['key' => 'accent_color', 'label' => 'Warna Aksen', 'value' => '#1D4ED8', 'type' => 'color', 'group' => 'branding'],
             ['key' => 'font_family', 'label' => 'Font Family', 'value' => 'Plus Jakarta Sans', 'type' => 'select', 'group' => 'branding'],
 
             // Announcement Bar
             ['key' => 'announcement_active', 'label' => 'Announcement Aktif', 'value' => '1', 'type' => 'boolean', 'group' => 'announcement'],
-            ['key' => 'announcement_text', 'label' => 'Teks Announcement (ID)', 'value' => '🚚 Bebas Ongkir ke Seluruh Indonesia untuk Pesanan di Atas Rp 100.000!', 'type' => 'text', 'group' => 'announcement'],
-            ['key' => 'announcement_text_en', 'label' => 'Teks Announcement (EN)', 'value' => '🚚 Free Shipping Across Indonesia for Orders Over Rp 100,000!', 'type' => 'text', 'group' => 'announcement'],
-            ['key' => 'announcement_link', 'label' => 'Link Announcement', 'value' => '/products', 'type' => 'text', 'group' => 'announcement'],
-            ['key' => 'announcement_bg_color', 'label' => 'BG Announcement', 'value' => '#0f172a', 'type' => 'color', 'group' => 'announcement'],
-            ['key' => 'announcement_text_color', 'label' => 'Teks BG Announcement', 'value' => '#ffffff', 'type' => 'color', 'group' => 'announcement'],
+            ['key' => 'announcement_text', 'label' => 'Teks Announcement (ID)', 'value' => 'Order Kartonan? Konsultasi Ongkir Kargo JTR & Indah Cargo Gratis via WhatsApp', 'type' => 'text', 'group' => 'announcement'],
+            ['key' => 'announcement_text_en', 'label' => 'Teks Announcement (EN)', 'value' => 'Carton Orders? Free Cargo Shipping Consultation via WhatsApp', 'type' => 'text', 'group' => 'announcement'],
+            ['key' => 'announcement_right_text', 'label' => 'Teks Topbar Kanan', 'value' => 'Portal Grosir B2B • Invoice Resmi PDF', 'type' => 'text', 'group' => 'announcement'],
+            ['key' => 'announcement_link', 'label' => 'Link Announcement', 'value' => '/products?view=table', 'type' => 'text', 'group' => 'announcement'],
+            ['key' => 'announcement_bg_color', 'label' => 'BG Announcement', 'value' => '#0F172A', 'type' => 'color', 'group' => 'announcement'],
+            ['key' => 'announcement_text_color', 'label' => 'Teks BG Announcement', 'value' => '#FFFFFF', 'type' => 'color', 'group' => 'announcement'],
 
             // Social Media
-            ['key' => 'social_whatsapp', 'label' => 'WhatsApp Link', 'value' => 'https://wa.me/6287878444402', 'type' => 'text', 'group' => 'social'],
-            ['key' => 'social_instagram', 'label' => 'Instagram', 'value' => 'https://instagram.com/radofdiant', 'type' => 'text', 'group' => 'social'],
-            ['key' => 'social_twitter', 'label' => 'Twitter / X', 'value' => 'https://twitter.com/radiant213_', 'type' => 'text', 'group' => 'social'],
-            ['key' => 'social_github', 'label' => 'GitHub', 'value' => 'https://github.com/Radiant213', 'type' => 'text', 'group' => 'social'],
+            ['key' => 'social_whatsapp', 'label' => 'WhatsApp Link', 'value' => 'https://wa.me/6281234567890', 'type' => 'text', 'group' => 'social'],
+            ['key' => 'social_instagram', 'label' => 'Instagram', 'value' => '', 'type' => 'text', 'group' => 'social'],
+            ['key' => 'social_twitter', 'label' => 'Twitter / X', 'value' => '', 'type' => 'text', 'group' => 'social'],
+            ['key' => 'social_github', 'label' => 'GitHub', 'value' => '', 'type' => 'text', 'group' => 'social'],
             ['key' => 'social_tiktok', 'label' => 'TikTok', 'value' => '', 'type' => 'text', 'group' => 'social'],
             ['key' => 'social_youtube', 'label' => 'YouTube', 'value' => '', 'type' => 'text', 'group' => 'social'],
 
             // Footer
-            ['key' => 'footer_about_desc', 'label' => 'Deskripsi Footer (ID)', 'value' => 'Platform e-commerce premium terpercaya dengan kurasi produk berkualitas, jaminan produk 100% original, dan pengalaman belanja modern.', 'type' => 'textarea', 'group' => 'footer'],
-            ['key' => 'footer_about_desc_en', 'label' => 'Deskripsi Footer (EN)', 'value' => 'Trusted premium e-commerce platform featuring curated quality products, 100% authentic guarantee, and a seamless shopping experience.', 'type' => 'textarea', 'group' => 'footer'],
+            ['key' => 'footer_about_desc', 'label' => 'Deskripsi Footer (ID)', 'value' => 'Toko Grosir Mainan adalah pusat grosir & distributor mainan anak ber-SNI terpercaya untuk toko mainan, reseller marketplace, sekolah/PAUD, dan pengadaan partai di seluruh Indonesia.', 'type' => 'textarea', 'group' => 'footer'],
+            ['key' => 'footer_about_desc_en', 'label' => 'Deskripsi Footer (EN)', 'value' => 'Toko Grosir Mainan is a trusted B2B wholesale distributor of SNI-certified kids toys for retail shops, resellers, and institutions across Indonesia.', 'type' => 'textarea', 'group' => 'footer'],
             ['key' => 'footer_verified_payment', 'label' => 'Label Pembayaran', 'value' => 'Metode Pembayaran Resmi', 'type' => 'text', 'group' => 'footer'],
-            ['key' => 'footer_payment_methods', 'label' => 'Metode Pembayaran', 'value' => 'MIDTRANS,QRIS,BCA,MANDIRI,BNI,BRI,GOPAY,OVO,SHOPEEPAY', 'type' => 'text', 'group' => 'footer'],
+            ['key' => 'footer_payment_methods', 'label' => 'Metode Pembayaran', 'value' => 'MIDTRANS,QRIS,BCA,MANDIRI,BNI,BRI,GOPAY,SHOPEEPAY', 'type' => 'text', 'group' => 'footer'],
             [
                 'key' => 'footer_trust_pillars',
                 'label' => 'Trust Pillars',
                 'value' => json_encode([
-                    ['icon' => 'Truck', 'title' => 'Gratis Ongkir', 'title_en' => 'Free Shipping', 'subtitle' => 'Seluruh Indonesia', 'subtitle_en' => 'Across Indonesia'],
-                    ['icon' => 'ShieldCheck', 'title' => '100% Original', 'title_en' => '100% Authentic', 'subtitle' => 'Produk Terverifikasi', 'subtitle_en' => 'Verified Products'],
-                    ['icon' => 'RotateCcw', 'title' => 'Garansi 30 Hari', 'title_en' => '30-Day Guarantee', 'subtitle' => 'Uang Kembali', 'subtitle_en' => 'Money Back'],
-                    ['icon' => 'Headphones', 'title' => 'Layanan 24/7', 'title_en' => '24/7 Support', 'subtitle' => 'Siap Membantu', 'subtitle_en' => 'Ready to Help'],
+                    ['icon' => 'ShieldCheck', 'title' => 'Produk Ber-SNI', 'title_en' => 'SNI Certified', 'subtitle' => 'Aman & resmi untuk ritel', 'subtitle_en' => 'Safe for retail'],
+                    ['icon' => 'BarChart3', 'title' => 'Harga Bertingkat', 'title_en' => 'Tiered Pricing', 'subtitle' => 'Makin banyak makin hemat', 'subtitle_en' => 'Volume discounts'],
+                    ['icon' => 'Truck', 'title' => 'Support Kargo', 'title_en' => 'Cargo Support', 'subtitle' => 'JTR, Indah & Sentral Cargo', 'subtitle_en' => 'Nationwide cargo'],
+                    ['icon' => 'FileText', 'title' => 'Invoice PDF', 'title_en' => 'PDF Invoice', 'subtitle' => 'Otomatis terbit per order', 'subtitle_en' => 'Ready for accounting'],
                 ]),
                 'type' => 'json',
                 'group' => 'footer',
             ],
 
             // SEO
-            ['key' => 'seo_title_template', 'label' => 'SEO Title Template', 'value' => '{page} | Radiant Studio', 'type' => 'text', 'group' => 'seo'],
-            ['key' => 'seo_default_description', 'label' => 'SEO Default Description (ID)', 'value' => 'Temukan koleksi produk gaya hidup premium, elektronik, dan fashion terkini di Radiant Studio dengan promo eksklusif dan jaminan original.', 'type' => 'textarea', 'group' => 'seo'],
-            ['key' => 'seo_default_description_en', 'label' => 'SEO Default Description (EN)', 'value' => 'Discover the latest premium lifestyle, electronics, and fashion collections at Radiant Studio with exclusive deals and authentic guarantee.', 'type' => 'textarea', 'group' => 'seo'],
+            ['key' => 'seo_title_template', 'label' => 'SEO Title Template', 'value' => '{page} | Toko Grosir Mainan', 'type' => 'text', 'group' => 'seo'],
+            ['key' => 'seo_default_description', 'label' => 'SEO Default Description (ID)', 'value' => 'Toko Grosir Mainan — Pusat grosir & distributor mainan anak ber-SNI dengan harga bertingkat otomatis, order kartonan, estimasi kargo, dan Invoice resmi PDF.', 'type' => 'textarea', 'group' => 'seo'],
+            ['key' => 'seo_default_description_en', 'label' => 'SEO Default Description (EN)', 'value' => 'Toko Grosir Mainan — B2B wholesale distributor for SNI-certified kids toys with automatic tiered pricing, cargo quotes, and official PDF invoices.', 'type' => 'textarea', 'group' => 'seo'],
         ];
 
         foreach ($settings as $setting) {
@@ -109,15 +110,15 @@ class CmsSeeder extends Seeder
         // 3. Navigation Menus
         $headerMenu = Menu::firstOrCreate(
             ['location' => 'header'],
-            ['name' => 'Navigasi Utama (Header)', 'is_active' => true]
+            ['name' => 'Navigasi Utama', 'is_active' => true]
         );
 
         $headerItems = [
-            ['label' => 'Home', 'label_translations' => ['id' => 'Beranda', 'en' => 'Home'], 'url' => '/', 'sort_order' => 1],
-            ['label' => 'Produk', 'label_translations' => ['id' => 'Koleksi Produk', 'en' => 'All Products'], 'url' => '/products', 'sort_order' => 2],
-            ['label' => 'Tentang Kami', 'label_translations' => ['id' => 'Tentang Kami', 'en' => 'About Us'], 'url' => '/pages/about', 'sort_order' => 3],
-            ['label' => 'Bantuan & FAQ', 'label_translations' => ['id' => 'Bantuan & FAQ', 'en' => 'Help & FAQ'], 'url' => '/pages/faq', 'sort_order' => 4],
-            ['label' => 'Kontak', 'label_translations' => ['id' => 'Hubungi Kami', 'en' => 'Contact Us'], 'url' => '/pages/contact', 'sort_order' => 5],
+            ['label' => 'Beranda', 'label_translations' => ['id' => 'Beranda', 'en' => 'Home'], 'url' => '/', 'sort_order' => 1],
+            ['label' => 'Katalog Grosir', 'label_translations' => ['id' => 'Katalog Grosir', 'en' => 'Wholesale Catalog'], 'url' => '/products', 'sort_order' => 2],
+            ['label' => 'Order Cepat', 'label_translations' => ['id' => 'Order Cepat', 'en' => 'Quick Order'], 'url' => '/products?view=table', 'sort_order' => 3],
+            ['label' => 'Syarat Grosir', 'label_translations' => ['id' => 'Syarat Grosir', 'en' => 'Wholesale Terms'], 'url' => '/pages/terms', 'sort_order' => 4],
+            ['label' => 'Bantuan & FAQ', 'label_translations' => ['id' => 'Bantuan & FAQ', 'en' => 'Help & FAQ'], 'url' => '/pages/faq', 'sort_order' => 5],
         ];
 
         foreach ($headerItems as $item) {
@@ -127,15 +128,16 @@ class CmsSeeder extends Seeder
             );
         }
 
-        // Footer Column 1: Produk & Belanja
+        // Footer Column 1: Katalog Grosir
         $footerCol1 = Menu::firstOrCreate(
             ['location' => 'footer_col_1'],
-            ['name' => 'Footer Kolom 1 (Belanja)', 'is_active' => true]
+            ['name' => 'Katalog Grosir', 'is_active' => true]
         );
         $col1Items = [
-            ['label' => 'Semua Produk', 'label_translations' => ['id' => 'Semua Produk', 'en' => 'All Products'], 'url' => '/products', 'sort_order' => 1],
-            ['label' => 'Produk Terbaru', 'label_translations' => ['id' => 'Produk Terbaru', 'en' => 'New Arrivals'], 'url' => '/products?sort=latest', 'sort_order' => 2],
-            ['label' => 'Paling Populer', 'label_translations' => ['id' => 'Paling Populer', 'en' => 'Best Sellers'], 'url' => '/products?sort=popular', 'sort_order' => 3],
+            ['label' => 'Semua Produk Mainan', 'label_translations' => ['id' => 'Semua Produk Mainan', 'en' => 'All Toy Products'], 'url' => '/products', 'sort_order' => 1],
+            ['label' => 'Mode Order Cepat', 'label_translations' => ['id' => 'Mode Order Cepat', 'en' => 'Quick Order Table'], 'url' => '/products?view=table', 'sort_order' => 2],
+            ['label' => 'Produk Ber-SNI', 'label_translations' => ['id' => 'Produk Ber-SNI', 'en' => 'SNI Certified Toys'], 'url' => '/products?is_sni=1', 'sort_order' => 3],
+            ['label' => 'Wishlist Saya', 'label_translations' => ['id' => 'Wishlist Saya', 'en' => 'My Wishlist'], 'url' => '/wishlist', 'sort_order' => 4],
         ];
         foreach ($col1Items as $item) {
             MenuItem::firstOrCreate(
@@ -144,16 +146,16 @@ class CmsSeeder extends Seeder
             );
         }
 
-        // Footer Column 2: Layanan & Informasi
+        // Footer Column 2: Layanan Mitra
         $footerCol2 = Menu::firstOrCreate(
             ['location' => 'footer_col_2'],
-            ['name' => 'Footer Kolom 2 (Bantuan)', 'is_active' => true]
+            ['name' => 'Layanan Mitra', 'is_active' => true]
         );
         $col2Items = [
-            ['label' => 'Bantuan & FAQ', 'label_translations' => ['id' => 'Bantuan & FAQ', 'en' => 'Help & FAQ'], 'url' => '/pages/faq', 'sort_order' => 1],
-            ['label' => 'Informasi Pengiriman', 'label_translations' => ['id' => 'Informasi Pengiriman', 'en' => 'Shipping Info'], 'url' => '/pages/shipping', 'sort_order' => 2],
-            ['label' => 'Kebijakan Pengembalian', 'label_translations' => ['id' => 'Kebijakan Pengembalian', 'en' => 'Return Policy'], 'url' => '/pages/returns', 'sort_order' => 3],
-            ['label' => 'Lacak Pesanan', 'label_translations' => ['id' => 'Lacak Pesanan', 'en' => 'Track Order'], 'url' => '/orders', 'sort_order' => 4],
+            ['label' => 'Checkout & Kargo', 'label_translations' => ['id' => 'Checkout & Kargo', 'en' => 'Checkout & Cargo'], 'url' => '/checkout', 'sort_order' => 1],
+            ['label' => 'Riwayat & Invoice PDF', 'label_translations' => ['id' => 'Riwayat & Invoice PDF', 'en' => 'Orders & PDF Invoice'], 'url' => '/dashboard?tab=orders', 'sort_order' => 2],
+            ['label' => 'Syarat Grosir & Retur', 'label_translations' => ['id' => 'Syarat Grosir & Retur', 'en' => 'Wholesale & Returns'], 'url' => '/pages/returns', 'sort_order' => 3],
+            ['label' => 'Bantuan & FAQ', 'label_translations' => ['id' => 'Bantuan & FAQ', 'en' => 'Help & FAQ'], 'url' => '/pages/faq', 'sort_order' => 4],
         ];
         foreach ($col2Items as $item) {
             MenuItem::firstOrCreate(
@@ -162,15 +164,15 @@ class CmsSeeder extends Seeder
             );
         }
 
-        // Footer Column 3: Perusahaan & Legal
+        // Footer Column 3: Perusahaan
         $footerCol3 = Menu::firstOrCreate(
             ['location' => 'footer_col_3'],
-            ['name' => 'Footer Kolom 3 (Perusahaan)', 'is_active' => true]
+            ['name' => 'Perusahaan', 'is_active' => true]
         );
         $col3Items = [
-            ['label' => 'Tentang Radiant Studio', 'label_translations' => ['id' => 'Tentang Radiant Studio', 'en' => 'About Radiant Studio'], 'url' => '/pages/about', 'sort_order' => 1],
-            ['label' => 'Hubungi Kami', 'label_translations' => ['id' => 'Hubungi Kami', 'en' => 'Contact Us'], 'url' => '/pages/contact', 'sort_order' => 2],
-            ['label' => 'Syarat & Ketentuan', 'label_translations' => ['id' => 'Syarat & Ketentuan', 'en' => 'Terms & Conditions'], 'url' => '/pages/terms', 'sort_order' => 3],
+            ['label' => 'Tentang Toko Grosir Mainan', 'label_translations' => ['id' => 'Tentang Toko Grosir Mainan', 'en' => 'About Toko Grosir Mainan'], 'url' => '/pages/about', 'sort_order' => 1],
+            ['label' => 'Informasi Pengiriman & Kargo', 'label_translations' => ['id' => 'Informasi Pengiriman & Kargo', 'en' => 'Shipping & Cargo'], 'url' => '/pages/shipping', 'sort_order' => 2],
+            ['label' => 'Hubungi Kami', 'label_translations' => ['id' => 'Hubungi Kami', 'en' => 'Contact Us'], 'url' => '/pages/contact', 'sort_order' => 3],
             ['label' => 'Kebijakan Privasi', 'label_translations' => ['id' => 'Kebijakan Privasi', 'en' => 'Privacy Policy'], 'url' => '/pages/privacy', 'sort_order' => 4],
         ];
         foreach ($col3Items as $item) {
@@ -180,7 +182,7 @@ class CmsSeeder extends Seeder
             );
         }
 
-        // 4. Static Pages with Rich Content Blocks
+        // 4. Static Pages
         $pages = [
             [
                 'title' => 'Tentang Kami',
@@ -193,20 +195,20 @@ class CmsSeeder extends Seeder
                 'blocks' => [
                     [
                         'type' => 'heading',
-                        'content' => ['level' => 1, 'text' => 'Kisah Radiant Studio: Dedikasi untuk Kualitas'],
-                        'content_translations' => ['en' => ['text' => 'The Story of Radiant Studio: Dedicated to Quality']],
+                        'content' => ['level' => 1, 'text' => 'Tentang Toko Grosir Mainan: Partner Grosir Mainan Anak Ber-SNI'],
+                        'content_translations' => ['en' => ['text' => 'About Toko Grosir Mainan: Your SNI Toy Wholesale Partner']],
                     ],
                     [
                         'type' => 'text',
-                        'content' => ['body' => 'Radiant Studio didirikan dengan satu visi sederhana: menghadirkan barang-barang berkualitas premium terbaik kepada pelanggan tanpa kompromi. Kami percaya bahwa setiap produk memiliki cerita dan kepuasan Anda adalah prioritas utama kami.'],
-                        'content_translations' => ['en' => ['body' => 'Radiant Studio was founded with a simple vision: delivering the finest premium quality goods to customers without compromise. We believe every product tells a story and your satisfaction is our utmost priority.']],
+                        'content' => ['body' => 'Toko Grosir Mainan melayani pengadaan stok mainan anak ber-SNI untuk toko ritel, reseller marketplace, koperasi sekolah, dan PAUD di seluruh Indonesia dengan skema harga grosir bertingkat yang transparan.'],
+                        'content_translations' => ['en' => ['body' => 'Toko Grosir Mainan supplies SNI-certified kids toys to retail stores, marketplace resellers, and schools across Indonesia with transparent tiered wholesale pricing.']],
                     ],
                     [
                         'type' => 'accordion',
                         'content' => [
                             'items' => [
-                                ['title' => 'Visi Kami', 'body' => 'Menjadi platform e-commerce pilihan pertama bagi masyarakat modern yang menghargai kualitas, orisinalitas, dan kenyamanan bertransaksi.'],
-                                ['title' => 'Misi Kami', 'body' => '1. Mengurasi hanya produk terbaik dari manufaktur dan brand terpercaya.\n2. Memberikan layanan pelanggan responsif 24/7.\n3. Menjamin transparansi harga dan proses pengiriman yang cepat.'],
+                                ['title' => 'Visi Kami', 'body' => 'Menjadi pusat distribusi grosir mainan B2B paling rapi, transparan, dan terpercaya bagi pelaku usaha di Indonesia.'],
+                                ['title' => 'Komitmen Layanan', 'body' => '1. Harga bertingkat otomatis langsung gudang.\n2. Packing aman dengan dukungan kargo JTR, Indah Cargo, dan Sentral Cargo.\n3. Invoice resmi PDF otomatis untuk pembukuan toko.'],
                             ],
                         ],
                     ],
@@ -223,25 +225,25 @@ class CmsSeeder extends Seeder
                 'blocks' => [
                     [
                         'type' => 'heading',
-                        'content' => ['level' => 1, 'text' => 'Pertanyaan yang Sering Diajukan (FAQ)'],
-                        'content_translations' => ['en' => ['text' => 'Frequently Asked Questions (FAQ)']],
+                        'content' => ['level' => 1, 'text' => 'Pertanyaan yang Sering Diajukan (FAQ Grosir)'],
+                        'content_translations' => ['en' => ['text' => 'Frequently Asked Questions (Wholesale FAQ)']],
                     ],
                     [
                         'type' => 'accordion',
                         'content' => [
                             'items' => [
-                                ['title' => 'Bagaimana cara melakukan pemesanan?', 'body' => 'Pilih produk yang Anda inginkan, klik "Tambah ke Keranjang", lalu ikuti proses Checkout dengan melengkapi alamat pengiriman dan memilih metode pembayaran yang tersedia.'],
-                                ['title' => 'Metode pembayaran apa saja yang didukung?', 'body' => 'Kami mendukung berbagai saluran pembayaran melalui Midtrans: Virtual Account (BCA, Mandiri, BNI, BRI), QRIS, GoPay, OVO, ShopeePay, serta Transfer Bank Manual.'],
-                                ['title' => 'Berapa lama proses pengiriman barang?', 'body' => 'Pesanan diproses dalam 1x24 jam kerja. Estimasi pengiriman reguler berkisar 1-3 hari kerja untuk Jabodetabek dan 2-5 hari kerja untuk luar pulau Jawa.'],
-                                ['title' => 'Bagaimana cara melacak pesanan saya?', 'body' => 'Anda dapat membuka menu "Pesanan Saya" di halaman akun Anda, atau menggunakan nomor resi pengiriman yang tertera pada detail order.'],
+                                ['title' => 'Apakah wajib beli 1 karton?', 'body' => 'Tidak wajib. Anda bisa mulai order satuan maupun mengikuti rekomendasi MOQ 3–12 pcs untuk langsung mendapatkan harga grosir bertingkat.'],
+                                ['title' => 'Bagaimana cara hitung ongkir kargo untuk order banyak?', 'body' => 'Di halaman Checkout tersedia estimasi otomatis (JNE REG, J&T, JTR, Indah Cargo, Sentral Cargo) berdasarkan berat aktual & volumetrik, serta opsi Konfirmasi Ongkir Kargo Manual oleh admin.'],
+                                ['title' => 'Apakah setiap pesanan mendapatkan invoice resmi?', 'body' => 'Ya. Setiap pesanan otomatis menerbitkan nomor invoice format INV/YYYYMM/XXXX yang bisa diunduh dalam format PDF dari halaman Riwayat Pesanan.'],
+                                ['title' => 'Metode pembayaran apa saja yang tersedia?', 'body' => 'Kami menerima Virtual Account (BCA, Mandiri, BNI, BRI), QRIS, e-Wallet, dan pembayaran terverifikasi via Midtrans.'],
                             ],
                         ],
                     ],
                 ],
             ],
             [
-                'title' => 'Syarat & Ketentuan',
-                'title_translations' => ['id' => 'Syarat & Ketentuan', 'en' => 'Terms & Conditions'],
+                'title' => 'Syarat Grosir & Ketentuan',
+                'title_translations' => ['id' => 'Syarat Grosir & Ketentuan', 'en' => 'Wholesale Terms & Conditions'],
                 'slug' => 'terms',
                 'template' => 'default',
                 'status' => 'published',
@@ -250,12 +252,12 @@ class CmsSeeder extends Seeder
                 'blocks' => [
                     [
                         'type' => 'heading',
-                        'content' => ['level' => 1, 'text' => 'Syarat dan Ketentuan Layanan'],
-                        'content_translations' => ['en' => ['text' => 'Terms and Conditions of Service']],
+                        'content' => ['level' => 1, 'text' => 'Syarat & Ketentuan Grosir Toko Grosir Mainan'],
+                        'content_translations' => ['en' => ['text' => 'Toko Grosir Mainan Wholesale Terms & Conditions']],
                     ],
                     [
                         'type' => 'text',
-                        'content' => ['body' => 'Dengan mengakses dan menggunakan platform Radiant Studio, Anda menyetujui untuk terikat oleh syarat dan ketentuan berikut. Harap membaca seluruh ketentuan ini dengan saksama sebelum melakukan transaksi.'],
+                        'content' => ['body' => 'Harga grosir bertingkat otomatis aktif sesuai jumlah pembelian per SKU. Untuk pesanan partai besar (di atas 30 kg), kami sarankan memilih opsi Konfirmasi Ongkir Kargo Manual agar tim gudang dapat mencarikan tarif ekspedisi termurah.'],
                     ],
                 ],
             ],
@@ -270,18 +272,18 @@ class CmsSeeder extends Seeder
                 'blocks' => [
                     [
                         'type' => 'heading',
-                        'content' => ['level' => 1, 'text' => 'Kebijakan Privasi Data'],
-                        'content_translations' => ['en' => ['text' => 'Data Privacy Policy']],
+                        'content' => ['level' => 1, 'text' => 'Kebijakan Privasi Mitra'],
+                        'content_translations' => ['en' => ['text' => 'Partner Privacy Policy']],
                     ],
                     [
                         'type' => 'text',
-                        'content' => ['body' => 'Radiant Studio sangat menghargai privasi data Anda. Kami tidak akan pernah menjual atau membagikan informasi pribadi Anda kepada pihak ketiga untuk kepentingan komersial tanpa izin tegas dari Anda.'],
+                        'content' => ['body' => 'Toko Grosir Mainan menjaga kerahasiaan data toko, riwayat pembelian, dan alamat pengiriman mitra. Kami tidak membagikan data Anda kepada pihak ketiga tanpa izin.'],
                     ],
                 ],
             ],
             [
-                'title' => 'Informasi Pengiriman',
-                'title_translations' => ['id' => 'Informasi Pengiriman', 'en' => 'Shipping Information'],
+                'title' => 'Informasi Pengiriman & Kargo',
+                'title_translations' => ['id' => 'Informasi Pengiriman & Kargo', 'en' => 'Shipping & Cargo Information'],
                 'slug' => 'shipping',
                 'template' => 'default',
                 'status' => 'published',
@@ -290,18 +292,18 @@ class CmsSeeder extends Seeder
                 'blocks' => [
                     [
                         'type' => 'heading',
-                        'content' => ['level' => 1, 'text' => 'Pengiriman & Ekspedisi'],
-                        'content_translations' => ['en' => ['text' => 'Shipping & Delivery']],
+                        'content' => ['level' => 1, 'text' => 'Pengiriman Reguler & Kargo Partai'],
+                        'content_translations' => ['en' => ['text' => 'Regular Courier & Bulk Cargo']],
                     ],
                     [
                         'type' => 'text',
-                        'content' => ['body' => 'Kami bermitra dengan jasa ekspedisi terpercaya (JNE, SiCepat, J&T, AnterAja) untuk memastikan paket Anda tiba dalam kondisi sempurna dan tepat waktu.'],
+                        'content' => ['body' => 'Berat tagih menggunakan nilai terbesar antara berat aktual dan berat volumetrik ((P × L × T / 6000) × 1000 gram). Kami mendukung JNE REG, J&T EZ, JNE JTR, Indah Cargo, dan Sentral Cargo ke seluruh Indonesia.'],
                     ],
                 ],
             ],
             [
-                'title' => 'Kebijakan Pengembalian',
-                'title_translations' => ['id' => 'Kebijakan Pengembalian', 'en' => 'Return Policy'],
+                'title' => 'Kebijakan Pengembalian & Retur',
+                'title_translations' => ['id' => 'Kebijakan Pengembalian & Retur', 'en' => 'Return Policy'],
                 'slug' => 'returns',
                 'template' => 'default',
                 'status' => 'published',
@@ -310,12 +312,12 @@ class CmsSeeder extends Seeder
                 'blocks' => [
                     [
                         'type' => 'heading',
-                        'content' => ['level' => 1, 'text' => 'Kebijakan Pengembalian & Garansi'],
-                        'content_translations' => ['en' => ['text' => 'Return Policy & Warranty']],
+                        'content' => ['level' => 1, 'text' => 'Kebijakan Retur Barang Grosir'],
+                        'content_translations' => ['en' => ['text' => 'Wholesale Return Policy']],
                     ],
                     [
                         'type' => 'text',
-                        'content' => ['body' => 'Setiap produk yang rusak atau tidak sesuai dengan pesanan dapat ditukar atau dikembalikan dalam jangka waktu 30 hari sejak barang diterima. Hubungi CS kami dengan menyertakan bukti unboxing.'],
+                        'content' => ['body' => 'Klaim barang kurang atau cacat produksi dapat diajukan maksimal 3×24 jam setelah paket diterima dengan melampirkan video unboxing lengkap tanpa jeda dan nomor invoice.'],
                     ],
                 ],
             ],
@@ -330,12 +332,12 @@ class CmsSeeder extends Seeder
                 'blocks' => [
                     [
                         'type' => 'heading',
-                        'content' => ['level' => 1, 'text' => 'Hubungi Tim Radiant Studio'],
-                        'content_translations' => ['en' => ['text' => 'Contact the Radiant Studio Team']],
+                        'content' => ['level' => 1, 'text' => 'Hubungi Tim Grosir Toko Grosir Mainan'],
+                        'content_translations' => ['en' => ['text' => 'Contact the Toko Grosir Mainan Wholesale Team']],
                     ],
                     [
                         'type' => 'text',
-                        'content' => ['body' => 'Ada pertanyaan, saran, atau kendala dalam berbelanja? Tim kami siap melayani Anda melalui WhatsApp di +62 878-7844-4402 atau email ke hello@radiantcode.web.id.'],
+                        'content' => ['body' => 'Butuh rekomendasi paket usaha, penawaran partai kontainer, atau cek ongkir kargo? Hubungi tim kami melalui WhatsApp atau email ke admin@tokogrosirmainan.com (Senin–Sabtu, 08.30–17.00 WIB).'],
                     ],
                 ],
             ],
@@ -350,7 +352,6 @@ class CmsSeeder extends Seeder
                 array_merge($p, ['published_at' => now()])
             );
 
-            // Create blocks only if page is new or has no blocks
             if ($page->blocks()->count() === 0) {
                 foreach ($blocks as $idx => $block) {
                     PageBlock::create([
@@ -365,7 +366,7 @@ class CmsSeeder extends Seeder
             }
         }
 
-        // 5. Homepage Sections (Hero, Categories, Showcase, Promo Strip, Brand Story, Newsletter)
+        // 5. Homepage Sections
         $sections = [
             [
                 'type' => 'hero',
@@ -373,49 +374,46 @@ class CmsSeeder extends Seeder
                 'sort_order' => 1,
                 'is_active' => true,
                 'config' => [
-                    'badge' => '✨ New Season Collection 2026',
-                    'title' => 'Koleksi Eksklusif, Kualitas Terbaik',
-                    'subtitle' => 'Temukan produk premium terkurasi dengan penawaran istimewa dan jaminan keaslian 100%.',
-                    'cta_primary_text' => 'Jelajahi Sekarang',
+                    'badge' => 'GROSIR & PARTAI SNI',
+                    'title' => 'Stok Grosir Mainan Ber-SNI Siap Kirim Se-Indonesia',
+                    'subtitle' => 'Beli satuan atau partai dus-dusan dengan harga grosir bertingkat otomatis mulai 6 pcs. Dukungan ekspedisi reguler, kargo hemat, dan Invoice resmi PDF.',
+                    'cta_primary_text' => 'Lihat Katalog Grosir',
                     'cta_primary_link' => '/products',
-                    'cta_secondary_text' => 'Lihat Promo',
-                    'cta_secondary_link' => '/products?promo=1',
-                    'stats' => [
-                        ['value' => '500+', 'label' => 'Produk Terkurasi'],
-                        ['value' => '50K+', 'label' => 'Pelanggan Puas'],
-                        ['value' => '99.8%', 'label' => 'Rating Positif'],
-                    ],
+                    'cta_secondary_text' => 'Order Cepat',
+                    'cta_secondary_link' => '/products?view=table',
                 ],
                 'config_translations' => [
                     'en' => [
-                        'badge' => '✨ New Season Collection 2026',
-                        'title' => 'Exclusive Collection, Superior Quality',
-                        'subtitle' => 'Discover curated premium goods with exclusive deals and 100% authentic guarantee.',
-                        'cta_primary_text' => 'Explore Now',
-                        'cta_secondary_text' => 'View Deals',
+                        'badge' => 'WHOLESALE & BULK SNI',
+                        'title' => 'Ready-Stock SNI Wholesale Toys Shipped Nationwide',
+                        'subtitle' => 'Buy single units or full cartons with automatic tiered pricing starting at 6 pcs, cargo shipping quotes, and official PDF invoices.',
+                        'cta_primary_text' => 'Browse Catalog',
+                        'cta_secondary_text' => 'Quick Order',
                     ],
                 ],
             ],
             [
                 'type' => 'categories',
-                'title' => 'Kategori Pilihan',
+                'title' => 'Kategori & Usia Mainan',
                 'sort_order' => 2,
                 'is_active' => true,
                 'config' => [
-                    'badge' => 'Koleksi Unggulan',
-                    'title' => 'Jelajahi Berdasarkan Kategori',
-                    'subtitle' => 'Pilih kategori favorit Anda dan temukan produk terbaik dengan mudah.',
+                    'badge' => 'Koleksi Grosir',
+                    'title' => 'Kategori & Kelompok Usia',
+                    'subtitle' => 'Telusuri koleksi mainan ber-SNI berdasarkan kategori atau rentang usia anak.',
+                    'limit' => 8,
                 ],
             ],
             [
                 'type' => 'product_showcase',
-                'title' => 'Showcase Produk',
+                'title' => 'Showcase Produk Grosir',
                 'sort_order' => 3,
                 'is_active' => true,
                 'config' => [
-                    'badge' => 'Trending Sekarang',
-                    'title' => 'Produk Pilihan Minggu Ini',
-                    'limit' => 8,
+                    'badge' => 'Stok Unggulan',
+                    'title' => 'Produk Grosir Pilihan',
+                    'subtitle' => 'Stok siap kirim langsung gudang dengan tier harga otomatis.',
+                    'limit' => 6,
                     'selection_mode' => 'auto',
                     'show_tabs' => true,
                     'pinned_product_ids' => [],
@@ -424,43 +422,55 @@ class CmsSeeder extends Seeder
             ],
             [
                 'type' => 'promo_strip',
-                'title' => 'Banner Promo Beranda',
+                'title' => 'Banner Promo Kartonan',
                 'sort_order' => 4,
                 'is_active' => true,
                 'config' => [
-                    'badge' => 'PENAWARAN SPESIAL',
-                    'title' => 'Flash Sale & Promo Terbatas',
-                    'subtitle' => 'Dapatkan diskon eksklusif untuk berbagai produk pilihan minggu ini.',
+                    'badge' => 'PROMO KARTONAN',
+                    'title' => 'Penawaran Partai & Edukasi',
+                    'subtitle' => 'Harga lebih hemat untuk pembelian dus-dusan dan paket usaha toko mainan.',
                 ],
             ],
             [
                 'type' => 'brand_story',
-                'title' => 'Kisah Brand & Keunggulan',
+                'title' => 'Kenapa Toko Grosir Mainan?',
                 'sort_order' => 5,
                 'is_active' => true,
                 'config' => [
-                    'badge' => 'Kenapa Radiant Studio?',
-                    'title' => 'Belanja Lebih Nyaman, Aman, dan Menguntungkan',
-                    'subtitle' => 'Kami berkomitmen memberikan standar pelayanan bintang lima bagi seluruh pelanggan kami di seluruh Indonesia.',
-                    'image' => 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1000&q=80',
+                    'badge' => 'Kenapa Toko Grosir Mainan?',
+                    'title' => 'Supplier Mainan Praktis untuk Toko & Reseller',
+                    'subtitle' => 'Kelola kulakan toko lebih cepat melalui Mode Order Cepat, cek ongkir volumetrik real-time, dan unduh invoice pembukuan otomatis.',
+                    'image' => 'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?auto=format&fit=crop&w=1000&q=80',
                     'points' => [
-                        ['title' => '100% Original Terjamin', 'description' => 'Seluruh produk lolos kurasi ketat dan bergaransi resmi distributor.'],
-                        ['title' => 'Pengiriman Cepat & Aman', 'description' => 'Didukung ekspedisi nasional terpercaya dengan asuransi gratis.'],
-                        ['title' => 'Layanan Pelanggan 24/7', 'description' => 'Tim support kami siap membantu kebutuhan belanja Anda kapan saja.'],
+                        [
+                            'title' => 'Harga Transparan Langsung Gudang',
+                            'description' => 'Tier harga grosir otomatis tanpa markup tersembunyi.',
+                            'text' => 'Harga Transparan Langsung Gudang',
+                        ],
+                        [
+                            'title' => 'Packing Aman + Opsi Kargo Hemat',
+                            'description' => 'Dukungan JNE JTR, Indah Cargo, Sentral Cargo & konfirmasi ongkir manual.',
+                            'text' => 'Packing Aman + Opsi Kargo Hemat',
+                        ],
+                        [
+                            'title' => 'Invoice PDF Resmi & Support Reseller',
+                            'description' => 'Setiap order otomatis menghasilkan invoice formal siap cetak.',
+                            'text' => 'Invoice PDF Resmi & Support Reseller',
+                        ],
                     ],
-                    'cta_text' => 'Tentang Kami',
-                    'cta_link' => '/pages/about',
+                    'cta_text' => 'Mulai Order Cepat Sekarang',
+                    'cta_link' => '/products?view=table',
                 ],
             ],
             [
                 'type' => 'newsletter',
-                'title' => 'Langganan Newsletter',
+                'title' => 'Bantuan Harga Partai Besar',
                 'sort_order' => 6,
                 'is_active' => true,
                 'config' => [
-                    'title' => 'Dapatkan Diskon 15% untuk Pesanan Pertama Anda',
-                    'subtitle' => 'Bergabunglah dengan buletin kami untuk info peluncuran produk baru dan promo eksklusif mingguan.',
-                    'button_text' => 'Daftar Sekarang',
+                    'title' => 'Butuh Daftar Harga Partai Besar atau Konsultasi Paket Usaha?',
+                    'subtitle' => 'Unduh katalog harga grosir lengkap (PDF/XLSX) atau hubungi admin kami langsung melalui WhatsApp untuk rekomendasi stok toko Anda.',
+                    'button_text' => 'Hubungi Admin via WhatsApp',
                 ],
             ],
         ];
@@ -469,84 +479,112 @@ class CmsSeeder extends Seeder
             $existing = HomepageSection::where('type', $section['type'])->first();
             if (!$existing) {
                 HomepageSection::create($section);
-            } else {
-                // If brand_story exists but has no points array, enrich it safely
-                if ($section['type'] === 'brand_story' && empty($existing->config['points'])) {
-                    $mergedConfig = array_merge($existing->config ?? [], [
+            } elseif ($section['type'] === 'brand_story' && empty($existing->config['points'])) {
+                $existing->update([
+                    'config' => array_merge($existing->config ?? [], [
                         'points' => $section['config']['points'],
                         'image' => $existing->config['image'] ?? $section['config']['image'],
-                    ]);
-                    $existing->update(['config' => $mergedConfig]);
-                }
+                    ]),
+                ]);
             }
         }
 
-        // 6. Promotional Banners (Hero Slider + Promo Strip)
-        // Hero Slider Banner 1: Sony Headphone
+        // 6. Promotional Banners — 3 Hero Slider + 2 Promo Strip (2 kolom sejajar)
         Banner::firstOrCreate(
-            ['title' => 'Sony WH-1000XM5 Special Edition'],
+            ['title' => 'Stok Grosir Mainan Ber-SNI Siap Kirim Se-Indonesia'],
             [
-                'title_translations' => ['en' => 'Sony WH-1000XM5 Special Edition'],
-                'subtitle' => 'Wireless Noise Canceling • Baterai Hingga 30 Jam • Audio Resolusi Tinggi',
-                'subtitle_translations' => ['en' => 'Wireless Noise Canceling • Up to 30 Hours Battery • High-Res Audio'],
-                'image' => 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=1200&q=80',
+                'title_translations' => ['en' => 'SNI Wholesale Toys Ready to Ship Nationwide'],
+                'subtitle' => 'Balok edukasi, RC, boneka, diecast & board game lengkap untuk toko dan reseller.',
+                'subtitle_translations' => ['en' => 'Educational blocks, RC cars, plush, diecast & board games ready for retail.'],
+                'image' => 'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?auto=format&fit=crop&w=1200&q=80',
                 'link' => '/products',
                 'placement' => Banner::PLACEMENT_HERO_SLIDER,
-                'cta_text' => 'Beli Sekarang',
-                'cta_text_translations' => ['en' => 'Shop Now'],
+                'cta_text' => 'Lihat Katalog',
+                'cta_text_translations' => ['en' => 'Browse Catalog'],
                 'sort_order' => 1,
                 'is_active' => true,
             ]
         );
 
-        // Hero Slider Banner 2: Smartwatch
         Banner::firstOrCreate(
-            ['title' => 'Smartwatch Ultra Series'],
+            ['title' => 'Paket Usaha Toko Mainan — Harga Bertingkat Mulai 6 Pcs'],
             [
-                'title_translations' => ['en' => 'Smartwatch Ultra Series'],
-                'subtitle' => 'Layar AMOLED Retina • Tahan Air 50M • Sensor Kesehatan Akurat',
-                'subtitle_translations' => ['en' => 'Retina AMOLED Display • 50M Water Resistant • Precision Health Sensors'],
-                'image' => 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1200&q=80',
-                'link' => '/products',
+                'title_translations' => ['en' => 'Toy Shop Starter Packs — Tiered Prices from 6 Pcs'],
+                'subtitle' => 'Makin banyak jumlah order per SKU, harga satuan otomatis turun hingga 22%.',
+                'subtitle_translations' => ['en' => 'Order higher volume per SKU and unlock automatic discounts up to 22%.'],
+                'image' => 'https://images.unsplash.com/photo-1558060370-d644479cb6f7?auto=format&fit=crop&w=1200&q=80',
+                'link' => '/products?view=table',
                 'placement' => Banner::PLACEMENT_HERO_SLIDER,
-                'cta_text' => 'Lihat Koleksi',
-                'cta_text_translations' => ['en' => 'Explore Collection'],
+                'cta_text' => 'Buka Order Cepat',
+                'cta_text_translations' => ['en' => 'Quick Order'],
                 'sort_order' => 2,
                 'is_active' => true,
             ]
         );
 
-        // Promo Strip Banner: Mega Mid-Year Sale
         Banner::firstOrCreate(
-            ['title' => 'Mega Mid-Year Sale 2026'],
+            ['title' => 'Order Kartonan Hemat via JTR & Indah Cargo'],
             [
-                'title_translations' => ['en' => 'Mega Mid-Year Sale 2026'],
-                'subtitle' => 'Diskon hingga 50% untuk kategori pilihan. Terbatas minggu ini!',
-                'subtitle_translations' => ['en' => 'Up to 50% off selected categories. Limited time offer!'],
-                'image' => 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1600&q=80',
-                'link' => '/products',
+                'title_translations' => ['en' => 'Save More on Carton Orders via Cargo Shipping'],
+                'subtitle' => 'Perhitungan berat volumetrik otomatis dan opsi konfirmasi ongkir kargo manual.',
+                'subtitle_translations' => ['en' => 'Automatic volumetric weight calculation plus manual cargo quote option.'],
+                'image' => 'https://images.unsplash.com/photo-1566576912321-d58ddd7a6088?auto=format&fit=crop&w=1200&q=80',
+                'link' => '/products?is_sni=1',
+                'placement' => Banner::PLACEMENT_HERO_SLIDER,
+                'cta_text' => 'Cek Produk SNI',
+                'cta_text_translations' => ['en' => 'View SNI Toys'],
+                'sort_order' => 3,
+                'is_active' => true,
+            ]
+        );
+
+        // Promo Strip (2 kolom sejajar agar tidak pincang)
+        Banner::firstOrCreate(
+            ['title' => 'Promo Kartonan Libur Sekolah'],
+            [
+                'title_translations' => ['en' => 'School Holiday Carton Deals'],
+                'subtitle' => 'Potongan ekstra pembelian 1–2 dus untuk produk outdoor, RC, dan board game.',
+                'subtitle_translations' => ['en' => 'Extra savings on 1–2 carton orders for outdoor toys, RC, and board games.'],
+                'image' => 'https://images.unsplash.com/photo-1641708620788-76fafb66787a?auto=format&fit=crop&w=1200&q=80',
+                'link' => '/products?view=table',
                 'placement' => Banner::PLACEMENT_PROMO_STRIP,
-                'cta_text' => 'Beli Sekarang',
-                'cta_text_translations' => ['en' => 'Shop Now'],
+                'cta_text' => 'Order Kartonan',
+                'cta_text_translations' => ['en' => 'Order Cartons'],
                 'sort_order' => 1,
                 'is_active' => true,
             ]
         );
 
-        // 7. Popups
+        Banner::firstOrCreate(
+            ['title' => 'Katalog Mainan Edukasi Terlaris'],
+            [
+                'title_translations' => ['en' => 'Best-Selling Educational Toys'],
+                'subtitle' => 'Balok kayu Montessori, brick konstruksi, dan puzzle ber-SNI siap stok PAUD & toko.',
+                'subtitle_translations' => ['en' => 'Wooden Montessori blocks, bricks, and SNI puzzles ready for schools & shops.'],
+                'image' => 'https://images.unsplash.com/photo-1587654780291-39c9404d746b?auto=format&fit=crop&w=1200&q=80',
+                'link' => '/products?age_range=3-5+Tahun',
+                'placement' => Banner::PLACEMENT_PROMO_STRIP,
+                'cta_text' => 'Lihat Edukasi',
+                'cta_text_translations' => ['en' => 'Explore Toys'],
+                'sort_order' => 2,
+                'is_active' => true,
+            ]
+        );
+
+        // 7. Popups (default nonaktif)
         Popup::firstOrCreate(
             ['name' => 'welcome_modal'],
             [
-                'title' => 'Selamat Datang di Radiant Studio! 🎉',
-                'title_translations' => ['en' => 'Welcome to Radiant Studio! 🎉'],
-                'description' => 'Gunakan kode voucher RADIANT10 saat checkout untuk mendapatkan potongan harga Rp 25.000 pada pembelian pertama Anda.',
+                'title' => 'Selamat Datang di Toko Grosir Mainan!',
+                'title_translations' => ['en' => 'Welcome to Toko Grosir Mainan!'],
+                'description' => 'Gunakan Mode Order Cepat untuk melihat seluruh tier harga grosir per karton dan unduh katalog PDF/Excel.',
                 'type' => 'welcome',
                 'show_on' => 'home',
-                'cta_text' => 'Gunakan Voucher',
-                'cta_link' => '/products',
+                'cta_text' => 'Buka Mode Order Cepat',
+                'cta_link' => '/products?view=table',
                 'delay_seconds' => 5,
                 'show_once_per_session' => true,
-                'is_active' => false, // Default inactive so it can be turned on whenever needed
+                'is_active' => false,
             ]
         );
 
@@ -555,11 +593,11 @@ class CmsSeeder extends Seeder
             ['slug' => 'order_confirmation'],
             [
                 'name' => 'Konfirmasi Pesanan',
-                'subject' => 'Pesanan #{order_number} Telah Diterima — Radiant Studio',
-                'subject_translations' => ['en' => 'Order #{order_number} Received — Radiant Studio'],
-                'header_text' => 'Terima kasih atas pesanan Anda!',
-                'body_content' => 'Halo {customer_name}, pesanan Anda #{order_number} telah berhasil kami terima dan sedang diproses.',
-                'footer_text' => 'Butuh bantuan? Balas email ini atau hubungi WhatsApp CS kami.',
+                'subject' => 'Pesanan #{order_number} Telah Diterima — Toko Grosir Mainan',
+                'subject_translations' => ['en' => 'Order #{order_number} Received — Toko Grosir Mainan'],
+                'header_text' => 'Terima kasih atas pesanan grosir Anda!',
+                'body_content' => 'Halo {customer_name}, pesanan Anda #{order_number} telah berhasil kami terima dan sedang diproses tim gudang Toko Grosir Mainan.',
+                'footer_text' => 'Butuh bantuan ongkir kargo? Balas email ini atau hubungi WhatsApp CS kami.',
                 'is_active' => true,
             ]
         );

@@ -20,7 +20,7 @@ class PageResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-document-text';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Konten & Tampilan';
+    protected static string|UnitEnum|null $navigationGroup = 'Toko & Pengaturan';
 
     protected static ?string $navigationLabel = 'Halaman Informasi';
 
@@ -28,7 +28,7 @@ class PageResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Halaman Informasi';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 4;
 
     public static function form(Schema $schema): Schema
     {

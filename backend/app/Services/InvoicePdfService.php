@@ -134,7 +134,7 @@ class InvoicePdfService
 
         return [
             'name' => $cmsValues['site_name'] ?? config('app.name', 'Toko Grosir Mainan'),
-            'tagline' => $cmsValues['site_tagline'] ?? 'Distributor & Grosir Mainan SNI',
+            'tagline' => $cmsValues['site_tagline'] ?? 'Pusat Grosir & Distributor Mainan Anak Ber-SNI',
             'address' => $cmsValues['site_address'] ?? '',
             'email' => $cmsValues['site_email'] ?? '',
             'phone' => $cmsValues['site_phone'] ?? '',

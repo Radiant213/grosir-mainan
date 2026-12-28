@@ -13,6 +13,8 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
 
@@ -23,630 +25,608 @@ class ProductForm
         return $schema
             ->columns(1)
             ->components([
-                // Top 2-Column Grid (Information 2/3 and Pricing/Stock 1/3)
-                Grid::make(3)
-                    ->schema([
-                        // Left 2 Columns: Main Info
-                        Section::make('Informasi Produk')
-                            ->description('Informasi utama dan deskripsi barang dagangan')
+                Tabs::make('Form Produk Mainan')
+                    ->columnSpanFull()
+                    ->persistTabInQueryString()
+                    ->tabs([
+                        // ==========================================
+                        // TAB 1: INFO UTAMA & MEDIA
+                        // ==========================================
+                        Tab::make('Info Utama & Media')
+                            ->icon('heroicon-o-photo')
                             ->schema([
-                                TextInput::make('name')
-                                    ->required()
-                                    ->maxLength(255)
-                                    ->label('Nama Produk')
-                                    ->live(onBlur: true)
-                                    ->afterStateUpdated(fn ($state, callable $set) => $set('slug', Str::slug($state))),
-
-                                Grid::make(2)
+                                Section::make('Identitas Produk')
+                                    ->description('Nama, SKU unik, kategori mainan, dan status tampil di etalase.')
                                     ->schema([
-                                        TextInput::make('slug')
-                                            ->label('URL Slug')
-                                            ->helperText('Otomatis dari nama atau sesuaikan')
-                                            ->maxLength(255),
-
-                                        TextInput::make('sku')
-                                            ->label('Kode SKU / Barcode')
-                                            ->placeholder('Contoh: PRD-ELK-001')
-                                            ->helperText('Otomatis diisi sistem jika kosong'),
-                                    ]),
-
-                                Select::make('category_id')
-                                    ->relationship('category', 'name')
-                                    ->required()
-                                    ->searchable()
-                                    ->preload()
-                                    ->label('Kategori Produk'),
-
-                                Textarea::make('short_description')
-                                    ->maxLength(500)
-                                    ->rows(2)
-                                    ->label('Deskripsi Singkat (Ringkasan)'),
-
-                                RichEditor::make('description')
-                                    ->label('Deskripsi Lengkap Produk (Mendukung Teks & Gambar)')
-                                    ->fileAttachmentsDisk('public')
-                                    ->fileAttachmentsDirectory('products/descriptions')
-                                    ->fileAttachmentsVisibility('public')
-                                    ->helperText('Anda dapat menyisipkan foto/banner di antara paragraf teks dengan tombol upload gambar di editor.')
-                                    ->columnSpanFull(),
-
-                                KeyValue::make('specifications')
-                                    ->label('Spesifikasi Teknis Produk (Tabel Atribut Kustom)')
-                                    ->keyLabel('Parameter / Atribut')
-                                    ->valueLabel('Nilai / Keterangan')
-                                    ->keyPlaceholder('Nama Parameter (misal: Bahan, Ukuran, Garansi)')
-                                    ->valuePlaceholder('Keterangan / Nilai')
-                                    ->helperText('Spesifikasi yang Anda buat akan tampil murni dalam bentuk tabel 2-kolom pada halaman detail produk.')
-                                    ->columnSpanFull(),
-                            ])
-                            ->columnSpan(2),
-
-                        // Right 1 Column: Price & Stock & Visibility
-                        Grid::make(1)
-                            ->schema([
-                                Section::make('Harga & Inventaris')
-                                    ->schema([
-                                        TextInput::make('price')
+                                        TextInput::make('name')
                                             ->required()
-                                            ->numeric()
-                                            ->prefix('Rp')
-                                            ->label('Harga Normal'),
+                                            ->maxLength(255)
+                                            ->label('Nama Produk')
+                                            ->placeholder('Contoh: Balok Kayu Susun Kota Edukatif 100 Pcs')
+                                            ->live(onBlur: true)
+                                            ->afterStateUpdated(fn ($state, callable $set) => $set('slug', Str::slug($state))),
 
-                                        TextInput::make('sale_price')
-                                            ->numeric()
-                                            ->prefix('Rp')
-                                            ->label('Harga Coret / Promo')
-                                            ->helperText('Kosongkan jika tidak ada promo'),
+                                        Grid::make(3)
+                                            ->schema([
+                                                TextInput::make('sku')
+                                                    ->label('Kode SKU')
+                                                    ->placeholder('Contoh: MN-EDU-001')
+                                                    ->helperText('Otomatis dibuat bila dikosongkan'),
+
+                                                Select::make('category_id')
+                                                    ->relationship('category', 'name')
+                                                    ->required()
+                                                    ->searchable()
+                                                    ->preload()
+                                                    ->label('Kategori Mainan'),
+
+                                                TextInput::make('slug')
+                                                    ->label('URL Slug')
+                                                    ->helperText('Otomatis dari nama produk')
+                                                    ->maxLength(255),
+                                            ]),
 
                                         Grid::make(2)
                                             ->schema([
-                                                TextInput::make('stock')
+                                                Toggle::make('is_active')
+                                                    ->default(true)
+                                                    ->onColor('success')
+                                                    ->label('Tampilkan di Etalase Toko'),
+
+                                                Toggle::make('is_featured')
+                                                    ->default(false)
+                                                    ->onColor('warning')
+                                                    ->label('Sorot sebagai Produk Unggulan'),
+                                            ]),
+
+                                        Textarea::make('short_description')
+                                            ->maxLength(500)
+                                            ->rows(2)
+                                            ->label('Ringkasan Singkat'),
+
+                                        RichEditor::make('description')
+                                            ->label('Deskripsi Lengkap Produk')
+                                            ->fileAttachmentsDisk('public')
+                                            ->fileAttachmentsDirectory('products/descriptions')
+                                            ->fileAttachmentsVisibility('public')
+                                            ->helperText('Anda dapat menyisipkan gambar atau daftar keunggulan produk.')
+                                            ->columnSpanFull(),
+                                    ]),
+
+                                Section::make('Galeri Foto & Video Produk')
+                                    ->description('Foto yang di-upload otomatis dikompresi ke format WebP oleh server agar loading katalog cepat.')
+                                    ->schema([
+                                        Repeater::make('images')
+                                            ->relationship('images')
+                                            ->label('Daftar Foto / Video')
+                                            ->schema([
+                                                Grid::make(3)
+                                                    ->schema([
+                                                        Select::make('source_type')
+                                                            ->label('Tipe Media')
+                                                            ->options([
+                                                                'upload' => 'Upload Foto (otomatis WebP)',
+                                                                'url' => 'URL Foto Online',
+                                                                'video_upload' => 'Upload Video (MP4/WEBM)',
+                                                                'video_url' => 'URL Video (YouTube/MP4)',
+                                                            ])
+                                                            ->default('upload')
+                                                            ->selectablePlaceholder(false)
+                                                            ->dehydrated(false)
+                                                            ->live()
+                                                            ->afterStateHydrated(function ($component, $state, $record) {
+                                                                if ($record && $record->image_path) {
+                                                                    $raw = $record->getRawOriginal('image_path') ?? $record->image_path;
+                                                                    $isUrl = str_starts_with($raw, 'http://') || str_starts_with($raw, 'https://');
+                                                                    $ext = strtolower(pathinfo(parse_url($raw, PHP_URL_PATH) ?? '', PATHINFO_EXTENSION));
+                                                                    $isVideo = ($record->media_type === 'video') || in_array($ext, ['mp4', 'mov', 'webm', 'ogg']);
+
+                                                                    if ($isVideo) {
+                                                                        $component->state($isUrl ? 'video_url' : 'video_upload');
+                                                                    } else {
+                                                                        $component->state($isUrl ? 'url' : 'upload');
+                                                                    }
+                                                                }
+                                                            }),
+
+                                                        Toggle::make('is_primary')
+                                                            ->label('Foto Utama (Cover)')
+                                                            ->default(false)
+                                                            ->onColor('success')
+                                                            ->visible(fn ($get) => in_array($get('source_type'), ['upload', 'url'])),
+
+                                                        TextInput::make('sort_order')
+                                                            ->label('Urutan')
+                                                            ->numeric()
+                                                            ->default(1)
+                                                            ->minValue(1),
+                                                    ]),
+
+                                                FileUpload::make('image_upload')
+                                                    ->label('Pilih File Foto')
+                                                    ->helperText('JPG, PNG, WEBP, GIF. Maks. 40 MB. Otomatis dikonversi ke WebP.')
+                                                    ->image()
+                                                    ->maxSize(40960)
+                                                    ->disk('public')
+                                                    ->directory('products')
+                                                    ->visibility('public')
+                                                    ->imageEditor()
+                                                    ->openable()
+                                                    ->downloadable()
+                                                    ->previewable(true)
+                                                    ->dehydrated(false)
+                                                    ->visible(fn ($get) => $get('source_type') === 'upload')
+                                                    ->afterStateHydrated(function ($component, $state, $record) {
+                                                        if ($record && $record->image_path && $record->media_type !== 'video') {
+                                                            $raw = $record->getRawOriginal('image_path') ?? $record->image_path;
+                                                            if (!str_starts_with($raw, 'http://') && !str_starts_with($raw, 'https://')) {
+                                                                $component->state(preg_replace('#^/?storage/#', '', $raw));
+                                                            }
+                                                        }
+                                                    })
+                                                    ->afterStateUpdated(function ($state, callable $set) {
+                                                        $path = is_array($state) ? reset($state) : $state;
+                                                        $set('image_path', $path ?: null);
+                                                    }),
+
+                                                TextInput::make('image_url')
+                                                    ->label('URL Foto Online')
+                                                    ->placeholder('https://...')
+                                                    ->helperText('Otomatis diunduh dan dikonversi ke WebP lokal di server.')
+                                                    ->dehydrated(false)
+                                                    ->live(onBlur: true)
+                                                    ->visible(fn ($get) => $get('source_type') === 'url')
+                                                    ->afterStateHydrated(function ($component, $state, $record) {
+                                                        if ($record && $record->image_path && $record->media_type !== 'video') {
+                                                            $raw = $record->getRawOriginal('image_path') ?? $record->image_path;
+                                                            if (str_starts_with($raw, 'http://') || str_starts_with($raw, 'https://')) {
+                                                                $component->state($raw);
+                                                            }
+                                                        }
+                                                    })
+                                                    ->afterStateUpdated(function ($state, callable $set) {
+                                                        $set('image_path', filled($state) ? \App\Services\MediaUrlService::processImageUrl($state) : null);
+                                                    }),
+
+                                                FileUpload::make('video_item_upload')
+                                                    ->label('Pilih File Video')
+                                                    ->helperText('MP4, MOV, WEBM. Maks. 100 MB.')
+                                                    ->acceptedFileTypes(['video/mp4', 'video/quicktime', 'video/webm', 'video/ogg'])
+                                                    ->maxSize(102400)
+                                                    ->disk('public')
+                                                    ->directory('products/videos')
+                                                    ->visibility('public')
+                                                    ->openable()
+                                                    ->downloadable()
+                                                    ->dehydrated(false)
+                                                    ->visible(fn ($get) => $get('source_type') === 'video_upload')
+                                                    ->afterStateHydrated(function ($component, $state, $record) {
+                                                        if ($record && $record->image_path) {
+                                                            $raw = $record->getRawOriginal('image_path') ?? $record->image_path;
+                                                            if (!str_starts_with($raw, 'http://') && !str_starts_with($raw, 'https://')) {
+                                                                $component->state(preg_replace('#^/?storage/#', '', $raw));
+                                                            }
+                                                        }
+                                                    })
+                                                    ->afterStateUpdated(function ($state, callable $set) {
+                                                        $path = is_array($state) ? reset($state) : $state;
+                                                        $set('image_path', $path ?: null);
+                                                    }),
+
+                                                TextInput::make('video_item_url')
+                                                    ->label('URL Video Online')
+                                                    ->placeholder('https://www.youtube.com/watch?v=...')
+                                                    ->dehydrated(false)
+                                                    ->live(onBlur: true)
+                                                    ->visible(fn ($get) => $get('source_type') === 'video_url')
+                                                    ->afterStateHydrated(function ($component, $state, $record) {
+                                                        if ($record && $record->image_path) {
+                                                            $raw = $record->getRawOriginal('image_path') ?? $record->image_path;
+                                                            if (str_starts_with($raw, 'http://') || str_starts_with($raw, 'https://')) {
+                                                                $component->state($raw);
+                                                            }
+                                                        }
+                                                    })
+                                                    ->afterStateUpdated(function ($state, callable $set) {
+                                                        $set('image_path', filled($state) ? \App\Services\MediaUrlService::processVideoUrl($state) : null);
+                                                    }),
+
+                                                Hidden::make('media_type')
+                                                    ->default('image')
+                                                    ->dehydrateStateUsing(function ($state, $get) {
+                                                        $src = $get('source_type');
+                                                        if (in_array($src, ['video_upload', 'video_url'])) {
+                                                            return 'video';
+                                                        }
+                                                        $vUrl = $get('video_item_url') ?: $get('image_url');
+                                                        return \App\Services\MediaUrlService::isYouTube($vUrl) ? 'video' : 'image';
+                                                    }),
+
+                                                Hidden::make('image_path')
+                                                    ->default(null)
+                                                    ->nullable()
+                                                    ->dehydrateStateUsing(function ($state, $get) {
+                                                        $src = $get('source_type');
+                                                        if ($src === 'url') {
+                                                            $u = $get('image_url');
+                                                            return filled($u) ? \App\Services\MediaUrlService::processImageUrl($u) : null;
+                                                        }
+                                                        if ($src === 'video_url') {
+                                                            $u = $get('video_item_url');
+                                                            return filled($u) ? \App\Services\MediaUrlService::processVideoUrl($u) : null;
+                                                        }
+                                                        if ($src === 'video_upload') {
+                                                            $v = $get('video_item_upload');
+                                                            return is_array($v) ? (reset($v) ?: null) : ($v ?: null);
+                                                        }
+                                                        $uploaded = $get('image_upload');
+                                                        return is_array($uploaded) ? (reset($uploaded) ?: null) : ($uploaded ?: null);
+                                                    }),
+                                            ])
+                                            ->defaultItems(1)
+                                            ->reorderable(true)
+                                            ->orderColumn('sort_order')
+                                            ->collapsible()
+                                            ->itemLabel(function (array $state): ?string {
+                                                $src = $state['source_type'] ?? 'upload';
+                                                $prefix = in_array($src, ['video_upload', 'video_url']) ? 'Video' : 'Foto';
+                                                $path = $state['image_upload'] ?? $state['image_url'] ?? $state['video_item_upload'] ?? $state['video_item_url'] ?? $state['image_path'] ?? null;
+                                                if (is_array($path)) $path = reset($path);
+                                                if ($path) {
+                                                    return "{$prefix}: " . (strlen($path) > 36 ? substr($path, 0, 33) . '...' : $path);
+                                                }
+                                                return "{$prefix} Produk";
+                                            }),
+                                    ]),
+
+                                Section::make('Video Showcase Utama (Opsional)')
+                                    ->collapsible()
+                                    ->collapsed()
+                                    ->schema([
+                                        Grid::make(3)
+                                            ->schema([
+                                                Select::make('video_source_type')
+                                                    ->label('Sumber Video')
+                                                    ->options([
+                                                        'upload' => 'Upload File Video',
+                                                        'url' => 'URL YouTube / MP4',
+                                                    ])
+                                                    ->default('upload')
+                                                    ->selectablePlaceholder(false)
+                                                    ->dehydrateStateUsing(fn ($state) => $state ?: 'upload')
+                                                    ->live()
+                                                    ->afterStateHydrated(function ($component, $state, $record) {
+                                                        if ($record && $record->video_path) {
+                                                            $raw = $record->video_path;
+                                                            $component->state((str_starts_with($raw, 'http://') || str_starts_with($raw, 'https://')) ? 'url' : 'upload');
+                                                        } else {
+                                                            $component->state($record->video_source_type ?? 'upload');
+                                                        }
+                                                    }),
+
+                                                FileUpload::make('video_upload')
+                                                    ->label('File Video Showcase')
+                                                    ->acceptedFileTypes(['video/mp4', 'video/quicktime', 'video/webm', 'video/ogg'])
+                                                    ->maxSize(102400)
+                                                    ->disk('public')
+                                                    ->directory('products/videos')
+                                                    ->visibility('public')
+                                                    ->dehydrated(false)
+                                                    ->columnSpan(2)
+                                                    ->visible(fn ($get) => $get('video_source_type') !== 'url')
+                                                    ->afterStateHydrated(function ($component, $state, $record) {
+                                                        if ($record && $record->video_path && !str_starts_with($record->video_path, 'http')) {
+                                                            $component->state(preg_replace('#^/?storage/#', '', $record->video_path));
+                                                        }
+                                                    })
+                                                    ->afterStateUpdated(function ($state, callable $set) {
+                                                        $path = is_array($state) ? reset($state) : $state;
+                                                        $set('video_path', $path ?: null);
+                                                    }),
+
+                                                TextInput::make('video_url_input')
+                                                    ->label('URL Video Showcase')
+                                                    ->placeholder('https://www.youtube.com/watch?v=...')
+                                                    ->dehydrated(false)
+                                                    ->live(onBlur: true)
+                                                    ->columnSpan(2)
+                                                    ->visible(fn ($get) => $get('video_source_type') === 'url')
+                                                    ->afterStateHydrated(function ($component, $state, $record) {
+                                                        if ($record && $record->video_path && str_starts_with($record->video_path, 'http')) {
+                                                            $component->state($record->video_path);
+                                                        }
+                                                    })
+                                                    ->afterStateUpdated(function ($state, callable $set) {
+                                                        $set('video_path', filled($state) ? \App\Services\MediaUrlService::processVideoUrl($state) : null);
+                                                    }),
+
+                                                Hidden::make('video_path')
+                                                    ->default(null)
+                                                    ->nullable()
+                                                    ->dehydrateStateUsing(function ($state, $get) {
+                                                        if ($get('video_source_type') === 'url') {
+                                                            $url = $get('video_url_input');
+                                                            return filled($url) ? \App\Services\MediaUrlService::processVideoUrl($url) : null;
+                                                        }
+                                                        $uploaded = $get('video_upload');
+                                                        return is_array($uploaded) ? (reset($uploaded) ?: null) : ($uploaded ?: null);
+                                                    }),
+                                            ]),
+                                    ]),
+                            ]),
+
+                        // ==========================================
+                        // TAB 2: HARGA & GROSIR
+                        // ==========================================
+                        Tab::make('Harga & Grosir')
+                            ->icon('heroicon-o-currency-dollar')
+                            ->schema([
+                                Section::make('Harga Dasar & Aturan Pembelian Grosir')
+                                    ->description('Tentukan harga satuan eceran/dasar, batas MOQ, kelipatan beli, dan isi per dus/karton.')
+                                    ->schema([
+                                        Grid::make(2)
+                                            ->schema([
+                                                TextInput::make('price')
                                                     ->required()
                                                     ->numeric()
-                                                    ->default(0)
-                                                    ->label('Jumlah Stok'),
+                                                    ->minValue(0)
+                                                    ->prefix('Rp')
+                                                    ->label('Harga Dasar / Satuan'),
 
-                                                TextInput::make('weight_gram')
+                                                TextInput::make('sale_price')
+                                                    ->numeric()
+                                                    ->minValue(0)
+                                                    ->prefix('Rp')
+                                                    ->label('Harga Promo / Coret (Opsional)')
+                                                    ->helperText('Kosongkan jika tidak sedang promo'),
+                                            ]),
+
+                                        Grid::make(3)
+                                            ->schema([
+                                                TextInput::make('moq')
+                                                    ->label('MOQ (Minimum Beli)')
                                                     ->numeric()
                                                     ->minValue(1)
-                                                    ->suffix('g')
-                                                    ->default(500)
-                                                    ->label('Berat (gram)'),
+                                                    ->default(1)
+                                                    ->suffix('pcs')
+                                                    ->helperText('Hanya wajib jika toggle "Wajibkan MOQ" diaktifkan.'),
+
+                                                TextInput::make('qty_step')
+                                                    ->label('Kelipatan Beli')
+                                                    ->numeric()
+                                                    ->minValue(1)
+                                                    ->default(1)
+                                                    ->suffix('pcs')
+                                                    ->helperText('Misal: 1 (bebas), 3, atau 6 pcs.'),
+
+                                                TextInput::make('pcs_per_carton')
+                                                    ->label('Isi per Karton / Dus')
+                                                    ->numeric()
+                                                    ->minValue(1)
+                                                    ->suffix('pcs')
+                                                    ->placeholder('Contoh: 24')
+                                                    ->helperText('Info referensi untuk order kartonan.'),
                                             ]),
                                     ]),
 
-                                Section::make('Status Visibilitas')
+                                Section::make('Harga Grosir Bertingkat (Tiered Pricing)')
+                                    ->description('Contoh: Min. 1 pcs = Rp 95.000, Min. 6 pcs = Rp 83.500, Min. 12 pcs = Rp 74.000. Sistem otomatis memilih harga termurah sesuai qty keranjang.')
                                     ->schema([
-                                        Toggle::make('is_active')
-                                            ->default(true)
-                                            ->onColor('success')
-                                            ->label('Aktifkan di Toko'),
+                                        Repeater::make('priceTiers')
+                                            ->relationship('priceTiers')
+                                            ->label('Daftar Tier Harga')
+                                            ->addActionLabel('Tambah Tier Harga')
+                                            ->schema([
+                                                Grid::make(3)
+                                                    ->schema([
+                                                        TextInput::make('min_qty')
+                                                            ->label('Min. Qty')
+                                                            ->numeric()
+                                                            ->minValue(1)
+                                                            ->suffix('pcs')
+                                                            ->required()
+                                                            ->placeholder('Contoh: 6'),
 
-                                        Toggle::make('is_featured')
-                                            ->default(false)
-                                            ->onColor('success')
-                                            ->label('Produk Unggulan'),
+                                                        TextInput::make('price')
+                                                            ->label('Harga Satuan Grosir')
+                                                            ->numeric()
+                                                            ->minValue(0)
+                                                            ->prefix('Rp')
+                                                            ->required()
+                                                            ->placeholder('Contoh: 83500'),
+
+                                                        Select::make('variant_id')
+                                                            ->label('Khusus Varian (Opsional)')
+                                                            ->options(function ($record, $livewire) {
+                                                                $product = $record?->product
+                                                                    ?? (method_exists($livewire, 'getRecord') ? $livewire->getRecord() : null);
+                                                                return $product?->variants()->pluck('name', 'id')->toArray() ?? [];
+                                                            })
+                                                            ->helperText('Kosongkan agar berlaku untuk semua varian')
+                                                            ->placeholder('Semua varian')
+                                                            ->searchable(),
+                                                    ]),
+                                            ])
+                                            ->defaultItems(0)
+                                            ->collapsible()
+                                            ->itemLabel(fn (array $state): ?string =>
+                                                filled($state['min_qty'] ?? null) && filled($state['price'] ?? null)
+                                                    ? "Min. {$state['min_qty']} pcs → Rp " . number_format((float) $state['price'], 0, ',', '.') . '/pcs'
+                                                    : 'Tier Harga Baru'
+                                            ),
                                     ]),
-                            ])
-                            ->columnSpan(1),
-                    ]),
-
-                // Full-Width Section: Info Grosir & Pengiriman
-                Section::make('Info Grosir & Pengiriman')
-                    ->description('Atribut khusus mainan (SNI, rentang usia), aturan pembelian grosir (MOQ, kelipatan, kartonan), serta dimensi paket untuk hitung berat volumetrik.')
-                    ->collapsible()
-                    ->schema([
-                        Grid::make(3)
-                            ->schema([
-                                Toggle::make('is_sni')
-                                    ->label('Produk Berlabel SNI')
-                                    ->default(false)
-                                    ->onColor('success')
-                                    ->inline(false)
-                                    ->live(),
-
-                                TextInput::make('sni_number')
-                                    ->label('Nomor SNI')
-                                    ->placeholder('Contoh: SNI ISO 8124-1:2010')
-                                    ->maxLength(255)
-                                    ->visible(fn ($get) => (bool) $get('is_sni')),
-
-                                TextInput::make('age_range')
-                                    ->label('Rentang Usia')
-                                    ->placeholder('Contoh: 3-5 Tahun')
-                                    ->datalist([
-                                        '0-2 Tahun',
-                                        '3-5 Tahun',
-                                        '6-8 Tahun',
-                                        '6+ Tahun',
-                                        '8+ Tahun',
-                                        'Semua Usia',
-                                    ])
-                                    ->maxLength(100),
                             ]),
 
-                        Grid::make(3)
+                        // ==========================================
+                        // TAB 3: SPESIFIKASI MAINAN & KARGO
+                        // ==========================================
+                        Tab::make('Spesifikasi Mainan & Kargo')
+                            ->icon('heroicon-o-shield-check')
                             ->schema([
-                                TextInput::make('moq')
-                                    ->label('MOQ (Minimum Beli)')
-                                    ->numeric()
-                                    ->minValue(1)
-                                    ->default(1)
-                                    ->suffix('pcs')
-                                    ->helperText('Hanya dipaksa saat toggle "Wajibkan MOQ" aktif'),
-
-                                TextInput::make('qty_step')
-                                    ->label('Kelipatan Beli (Step)')
-                                    ->numeric()
-                                    ->minValue(1)
-                                    ->default(1)
-                                    ->suffix('pcs'),
-
-                                TextInput::make('pcs_per_carton')
-                                    ->label('Isi per Dus / Karton')
-                                    ->numeric()
-                                    ->minValue(1)
-                                    ->suffix('pcs')
-                                    ->placeholder('Contoh: 24'),
-                            ]),
-
-                        Grid::make(3)
-                            ->schema([
-                                TextInput::make('length_cm')
-                                    ->label('Panjang Paket')
-                                    ->numeric()
-                                    ->minValue(0)
-                                    ->step('0.01')
-                                    ->suffix('cm'),
-
-                                TextInput::make('width_cm')
-                                    ->label('Lebar Paket')
-                                    ->numeric()
-                                    ->minValue(0)
-                                    ->step('0.01')
-                                    ->suffix('cm'),
-
-                                TextInput::make('height_cm')
-                                    ->label('Tinggi Paket')
-                                    ->numeric()
-                                    ->minValue(0)
-                                    ->step('0.01')
-                                    ->suffix('cm'),
-                            ]),
-                    ])
-                    ->columnSpanFull(),
-
-                // Full-Width Section: Tiered Wholesale Pricing
-                Section::make('Harga Grosir Bertingkat (Tiered Pricing)')
-                    ->description('Tentukan harga satuan lebih murah berdasarkan jumlah pembelian. Sistem otomatis memakai tier dengan Min. Qty tertinggi yang terpenuhi.')
-                    ->collapsible()
-                    ->schema([
-                        Repeater::make('priceTiers')
-                            ->relationship('priceTiers')
-                            ->label('Daftar Tier Harga')
-                            ->schema([
-                                Grid::make(3)
+                                Section::make('Standar SNI & Rentang Usia')
                                     ->schema([
-                                        TextInput::make('min_qty')
-                                            ->label('Min. Qty (pcs)')
-                                            ->numeric()
-                                            ->minValue(1)
-                                            ->required()
-                                            ->placeholder('Contoh: 12'),
+                                        Grid::make(3)
+                                            ->schema([
+                                                Toggle::make('is_sni')
+                                                    ->label('Produk Berlabel SNI')
+                                                    ->default(false)
+                                                    ->onColor('success')
+                                                    ->inline(false)
+                                                    ->live(),
 
-                                        TextInput::make('price')
-                                            ->label('Harga Satuan Grosir')
+                                                TextInput::make('sni_number')
+                                                    ->label('Nomor Sertifikat SNI')
+                                                    ->placeholder('Contoh: SNI ISO 8124-1:2010')
+                                                    ->maxLength(255)
+                                                    ->visible(fn ($get) => (bool) $get('is_sni')),
+
+                                                TextInput::make('age_range')
+                                                    ->label('Rentang Usia')
+                                                    ->placeholder('Contoh: 3-5 Tahun')
+                                                    ->datalist([
+                                                        '0-2 Tahun',
+                                                        '3-5 Tahun',
+                                                        '6-8 Tahun',
+                                                        '6+ Tahun',
+                                                        '8+ Tahun',
+                                                        'Semua Usia',
+                                                    ])
+                                                    ->maxLength(100),
+                                            ]),
+                                    ]),
+
+                                Section::make('Berat Aktual & Dimensi Paket (Hitung Volumetrik)')
+                                    ->description('Dimensi P × L × T dipakai sistem untuk menghitung berat volumetrik otomatis: (P × L × T / 6000) × 1000 gram. Ongkir dihitung dari angka terbesar antara berat aktual dan volumetrik.')
+                                    ->schema([
+                                        Grid::make(4)
+                                            ->schema([
+                                                TextInput::make('weight_gram')
+                                                    ->label('Berat Aktual')
+                                                    ->numeric()
+                                                    ->minValue(1)
+                                                    ->suffix('gram')
+                                                    ->default(500)
+                                                    ->required(),
+
+                                                TextInput::make('length_cm')
+                                                    ->label('Panjang (P)')
+                                                    ->numeric()
+                                                    ->minValue(0)
+                                                    ->step('0.01')
+                                                    ->suffix('cm')
+                                                    ->placeholder('30'),
+
+                                                TextInput::make('width_cm')
+                                                    ->label('Lebar (L)')
+                                                    ->numeric()
+                                                    ->minValue(0)
+                                                    ->step('0.01')
+                                                    ->suffix('cm')
+                                                    ->placeholder('20'),
+
+                                                TextInput::make('height_cm')
+                                                    ->label('Tinggi (T)')
+                                                    ->numeric()
+                                                    ->minValue(0)
+                                                    ->step('0.01')
+                                                    ->suffix('cm')
+                                                    ->placeholder('15'),
+                                            ]),
+                                    ]),
+
+                                Section::make('Tabel Spesifikasi Tambahan (Opsional)')
+                                    ->collapsible()
+                                    ->collapsed()
+                                    ->schema([
+                                        KeyValue::make('specifications')
+                                            ->label('Atribut Spesifikasi')
+                                            ->keyLabel('Parameter')
+                                            ->valueLabel('Keterangan')
+                                            ->keyPlaceholder('Misal: Material, Isi Paket')
+                                            ->valuePlaceholder('Misal: Plastik ABS BPA-Free')
+                                            ->columnSpanFull(),
+                                    ]),
+                            ]),
+
+                        // ==========================================
+                        // TAB 4: VARIAN & STOK
+                        // ==========================================
+                        Tab::make('Varian & Stok')
+                            ->icon('heroicon-o-squares-2x2')
+                            ->schema([
+                                Section::make('Stok Utama Gudang')
+                                    ->schema([
+                                        TextInput::make('stock')
+                                            ->required()
                                             ->numeric()
                                             ->minValue(0)
-                                            ->prefix('Rp')
-                                            ->required()
-                                            ->placeholder('Contoh: 45000'),
-
-                                        Select::make('variant_id')
-                                            ->label('Khusus Variasi (Opsional)')
-                                            ->options(function ($record, $livewire) {
-                                                $product = $record?->product
-                                                    ?? (method_exists($livewire, 'getRecord') ? $livewire->getRecord() : null);
-                                                return $product?->variants()->pluck('name', 'id')->toArray() ?? [];
-                                            })
-                                            ->helperText('Kosongkan untuk berlaku ke semua variasi produk')
-                                            ->placeholder('Semua variasi')
-                                            ->searchable(),
+                                            ->default(0)
+                                            ->suffix('pcs')
+                                            ->label('Jumlah Stok Utama')
+                                            ->helperText('Produk aktif dengan stok <= 10 otomatis memunculkan peringatan di Dasbor & badge sidebar.'),
                                     ]),
-                            ])
-                            ->defaultItems(0)
-                            ->collapsible()
-                            ->itemLabel(fn (array $state): ?string =>
-                                filled($state['min_qty'] ?? null) && filled($state['price'] ?? null)
-                                    ? "Min. {$state['min_qty']} pcs → Rp " . number_format((float) $state['price'], 0, ',', '.') . '/pcs'
-                                    : 'Tier Harga Baru'
-                            ),
-                    ])
-                    ->columnSpanFull(),
 
-                // Full-Width Section 1: Main Product Showcase Video
-                Section::make('Video Showcase Produk (Utama)')
-                    ->description('Sertakan 1 video showcase utama yang akan disorot pertama kali oleh pembeli saat membuka produk (Mendukung MP4, MOV, WEBM hingga 100 MB).')
-                    ->collapsible()
-                    ->schema([
-                        Grid::make(3)
-                            ->schema([
-                                Select::make('video_source_type')
-                                    ->label('Metode Video Showcase')
-                                    ->options([
-                                        'upload' => 'Upload File Video',
-                                        'url' => 'URL Video Online',
-                                    ])
-                                    ->default('upload')
-                                    ->selectablePlaceholder(false)
-                                    ->dehydrateStateUsing(fn ($state) => $state ?: 'upload')
-                                    ->live()
-                                    ->afterStateHydrated(function ($component, $state, $record) {
-                                        if ($record && $record->video_path) {
-                                            $raw = $record->video_path;
-                                            if (str_starts_with($raw, 'http://') || str_starts_with($raw, 'https://')) {
-                                                $component->state('url');
-                                            } else {
-                                                $component->state('upload');
-                                            }
-                                        } else {
-                                            $component->state($record->video_source_type ?? 'upload');
-                                        }
-                                    })
-                                    ->columnSpan(1),
-
-                                FileUpload::make('video_upload')
-                                    ->label('Pilih File Video Showcase')
-                                    ->helperText('Format didukung: MP4, MOV, WEBM. Ukuran maksimal: 100 MB. Kosongkan untuk menghapus video.')
-                                    ->acceptedFileTypes(['video/mp4', 'video/quicktime', 'video/webm', 'video/ogg'])
-                                    ->maxSize(102400) // 100 MB
-                                    ->disk('public')
-                                    ->directory('products/videos')
-                                    ->visibility('public')
-                                    ->openable()
-                                    ->downloadable()
-                                    ->dehydrated(false)
-                                    ->columnSpan(2)
-                                    ->visible(fn ($get) => $get('video_source_type') !== 'url')
-                                    ->afterStateHydrated(function ($component, $state, $record) {
-                                        if ($record && $record->video_path) {
-                                            $raw = $record->video_path;
-                                            if (!str_starts_with($raw, 'http://') && !str_starts_with($raw, 'https://')) {
-                                                $clean = preg_replace('#^/?storage/#', '', $raw);
-                                                $component->state($clean);
-                                            }
-                                        }
-                                    })
-                                    ->afterStateUpdated(function ($state, callable $set) {
-                                        if ($state) {
-                                            $path = is_array($state) ? reset($state) : $state;
-                                            $set('video_path', $path);
-                                        } else {
-                                            $set('video_path', null);
-                                        }
-                                    }),
-
-                                TextInput::make('video_url_input')
-                                    ->label('URL Video Showcase (YouTube / Link Video Langsung)')
-                                    ->placeholder('https://www.youtube.com/watch?v=... atau link .mp4')
-                                    ->helperText('Mendukung link YouTube (watch/shorts/youtu.be) atau file video online (mp4/webm).')
-                                    ->dehydrated(false)
-                                    ->live(onBlur: true)
-                                    ->columnSpan(2)
-                                    ->visible(fn ($get) => $get('video_source_type') === 'url')
-                                    ->afterStateHydrated(function ($component, $state, $record) {
-                                        if ($record && $record->video_path) {
-                                            $raw = $record->video_path;
-                                            if (str_starts_with($raw, 'http://') || str_starts_with($raw, 'https://')) {
-                                                $component->state($raw);
-                                            }
-                                        }
-                                    })
-                                    ->afterStateUpdated(function ($state, callable $set) {
-                                        $clean = filled($state) ? \App\Services\MediaUrlService::processVideoUrl($state) : null;
-                                        $set('video_path', $clean);
-                                    }),
-
-                                Hidden::make('video_path')
-                                    ->default(null)
-                                    ->nullable()
-                                    ->dehydrateStateUsing(function ($state, $get) {
-                                        if ($get('video_source_type') === 'url') {
-                                            $url = $get('video_url_input');
-                                            return filled($url) ? \App\Services\MediaUrlService::processVideoUrl($url) : null;
-                                        }
-                                        $uploaded = $get('video_upload');
-                                        if (is_array($uploaded)) {
-                                            $uploaded = reset($uploaded);
-                                        }
-                                        return $uploaded ?: null;
-                                    }),
-                            ]),
-                    ])
-                    ->columnSpanFull(),
-
-                // Full-Width Section 2: Product Gallery & Additional Media (Photos & Videos)
-                Section::make('Galeri Media Produk (Foto & Video Tambahan)')
-                    ->description('Kelola foto dan video tambahan yang akan ditampilkan pada galeri. Anda dapat menyisipkan video pada urutan tampilan (slot) mana pun.')
-                    ->schema([
-                        Repeater::make('images')
-                            ->relationship('images')
-                            ->schema([
-                                Grid::make(3)
+                                Section::make('Daftar Varian (Opsional)')
+                                    ->description('Tambahkan pilihan warna, ukuran, atau model jika produk memiliki lebih dari satu varian.')
                                     ->schema([
-                                        Select::make('source_type')
-                                            ->label('Tipe Media')
-                                            ->options([
-                                                'upload' => 'Upload File Foto (JPG/PNG/WEBP)',
-                                                'url' => 'URL Foto Online',
-                                                'video_upload' => 'Upload File Video (MP4/MOV/WEBM)',
-                                                'video_url' => 'URL Video Online',
+                                        Repeater::make('variants')
+                                            ->relationship('variants')
+                                            ->label('Variasi Produk')
+                                            ->addActionLabel('Tambah Varian')
+                                            ->schema([
+                                                Grid::make(3)
+                                                    ->schema([
+                                                        TextInput::make('name')
+                                                            ->label('Nama Varian')
+                                                            ->placeholder('Contoh: Warna Merah')
+                                                            ->required(),
+
+                                                        TextInput::make('stock')
+                                                            ->label('Stok Varian')
+                                                            ->numeric()
+                                                            ->default(10)
+                                                            ->suffix('pcs')
+                                                            ->required(),
+
+                                                        TextInput::make('sku')
+                                                            ->label('SKU Varian (Opsional)')
+                                                            ->placeholder('MN-EDU-001-MRH'),
+                                                    ]),
+
+                                                Grid::make(3)
+                                                    ->schema([
+                                                        TextInput::make('price')
+                                                            ->label('Harga Khusus Varian (Opsional)')
+                                                            ->numeric()
+                                                            ->prefix('Rp')
+                                                            ->helperText('Kosongkan jika sama dengan harga dasar'),
+
+                                                        FileUpload::make('image_path')
+                                                            ->label('Foto Varian')
+                                                            ->image()
+                                                            ->disk('public')
+                                                            ->directory('products/variants')
+                                                            ->visibility('public'),
+
+                                                        Toggle::make('is_active')
+                                                            ->label('Varian Aktif')
+                                                            ->default(true)
+                                                            ->onColor('success')
+                                                            ->inline(false),
+                                                    ]),
                                             ])
-                                            ->default('upload')
-                                            ->selectablePlaceholder(false)
-                                            ->dehydrated(false)
-                                            ->live()
-                                            ->afterStateHydrated(function ($component, $state, $record) {
-                                                if ($record && $record->image_path) {
-                                                    $raw = $record->getRawOriginal('image_path') ?? $record->image_path;
-                                                    $isUrl = str_starts_with($raw, 'http://') || str_starts_with($raw, 'https://');
-                                                    $ext = strtolower(pathinfo(parse_url($raw, PHP_URL_PATH) ?? '', PATHINFO_EXTENSION));
-                                                    $isVideo = ($record->media_type === 'video') || in_array($ext, ['mp4', 'mov', 'webm', 'ogg']);
-
-                                                    if ($isVideo) {
-                                                        $component->state($isUrl ? 'video_url' : 'video_upload');
-                                                    } else {
-                                                        $component->state($isUrl ? 'url' : 'upload');
-                                                    }
-                                                }
-                                            })
-                                            ->columnSpan(1),
-
-                                        Toggle::make('is_primary')
-                                            ->label('Gambar Utama (Thumbnail)')
-                                            ->helperText('Foto cover pada etalase toko')
-                                            ->default(false)
-                                            ->onColor('success')
-                                            ->visible(fn ($get) => in_array($get('source_type'), ['upload', 'url']))
-                                            ->columnSpan(1),
-
-                                        TextInput::make('sort_order')
-                                            ->label('Urutan Tampilan')
-                                            ->numeric()
-                                            ->default(1)
-                                            ->minValue(1)
-                                            ->helperText('Urutan ke-1, 2, 3, dst.')
-                                            ->columnSpan(1),
+                                            ->defaultItems(0)
+                                            ->reorderable(true)
+                                            ->orderColumn('sort_order')
+                                            ->collapsible()
+                                            ->itemLabel(fn (array $state): ?string =>
+                                                isset($state['name']) && filled($state['name'])
+                                                    ? "Varian: {$state['name']} (Stok: " . ($state['stock'] ?? 0) . ' pcs)'
+                                                    : 'Pilihan Varian'
+                                            ),
                                     ]),
-
-                                // Image Upload
-                                FileUpload::make('image_upload')
-                                    ->label('Pilih File Foto Produk')
-                                    ->helperText('Format didukung: JPG, PNG, WEBP, GIF, SVG. Ukuran maksimal: 40 MB. Kosongkan untuk menghapus.')
-                                    ->image()
-                                    ->maxSize(40960) // 40 MB
-                                    ->disk('public')
-                                    ->directory('products')
-                                    ->visibility('public')
-                                    ->imageEditor()
-                                    ->openable()
-                                    ->downloadable()
-                                    ->previewable(true)
-                                    ->dehydrated(false)
-                                    ->visible(fn ($get) => $get('source_type') === 'upload')
-                                    ->afterStateHydrated(function ($component, $state, $record) {
-                                        if ($record && $record->image_path && $record->media_type !== 'video') {
-                                            $raw = $record->getRawOriginal('image_path') ?? $record->image_path;
-                                            if (!str_starts_with($raw, 'http://') && !str_starts_with($raw, 'https://')) {
-                                                $clean = preg_replace('#^/?storage/#', '', $raw);
-                                                $component->state($clean);
-                                            }
-                                        }
-                                    })
-                                    ->afterStateUpdated(function ($state, callable $set) {
-                                        if ($state) {
-                                            $path = is_array($state) ? reset($state) : $state;
-                                            $set('image_path', $path);
-                                        } else {
-                                            $set('image_path', null);
-                                        }
-                                    }),
-
-                                // Image URL
-                                TextInput::make('image_url')
-                                    ->label('URL Foto Online (Google Images / Pinterest / Link Gambar Web)')
-                                    ->placeholder('https://www.google.com/imgres?... atau link foto / pinterest')
-                                    ->helperText('Mendukung link Google Images, Pinterest (pin.it), link gambar web publik, & base64. Otomatis diunduh dan disimpan ke server.')
-                                    ->dehydrated(false)
-                                    ->live(onBlur: true)
-                                    ->visible(fn ($get) => $get('source_type') === 'url')
-                                    ->afterStateHydrated(function ($component, $state, $record) {
-                                        if ($record && $record->image_path && $record->media_type !== 'video') {
-                                            $raw = $record->getRawOriginal('image_path') ?? $record->image_path;
-                                            if (str_starts_with($raw, 'http://') || str_starts_with($raw, 'https://')) {
-                                                $component->state($raw);
-                                            }
-                                        }
-                                    })
-                                    ->afterStateUpdated(function ($state, callable $set) {
-                                        $resolved = filled($state) ? \App\Services\MediaUrlService::processImageUrl($state) : null;
-                                        $set('image_path', $resolved);
-                                    }),
-
-                                // Video Upload
-                                FileUpload::make('video_item_upload')
-                                    ->label('Pilih File Video Produk')
-                                    ->helperText('Format didukung: MP4, MOV, WEBM. Ukuran maksimal: 100 MB. Kosongkan untuk menghapus.')
-                                    ->acceptedFileTypes(['video/mp4', 'video/quicktime', 'video/webm', 'video/ogg'])
-                                    ->maxSize(102400) // 100 MB
-                                    ->disk('public')
-                                    ->directory('products/videos')
-                                    ->visibility('public')
-                                    ->openable()
-                                    ->downloadable()
-                                    ->dehydrated(false)
-                                    ->visible(fn ($get) => $get('source_type') === 'video_upload')
-                                    ->afterStateHydrated(function ($component, $state, $record) {
-                                        if ($record && $record->image_path) {
-                                            $raw = $record->getRawOriginal('image_path') ?? $record->image_path;
-                                            if (!str_starts_with($raw, 'http://') && !str_starts_with($raw, 'https://')) {
-                                                $clean = preg_replace('#^/?storage/#', '', $raw);
-                                                $component->state($clean);
-                                            }
-                                        }
-                                    })
-                                    ->afterStateUpdated(function ($state, callable $set) {
-                                        if ($state) {
-                                            $path = is_array($state) ? reset($state) : $state;
-                                            $set('image_path', $path);
-                                        } else {
-                                            $set('image_path', null);
-                                        }
-                                    }),
-
-                                // Video URL
-                                TextInput::make('video_item_url')
-                                    ->label('URL Video Online (YouTube / Link Video Langsung)')
-                                    ->placeholder('https://www.youtube.com/watch?v=... atau https://.../video.mp4')
-                                    ->helperText('Mendukung link YouTube atau file video langsung.')
-                                    ->dehydrated(false)
-                                    ->live(onBlur: true)
-                                    ->visible(fn ($get) => $get('source_type') === 'video_url')
-                                    ->afterStateHydrated(function ($component, $state, $record) {
-                                        if ($record && $record->image_path) {
-                                            $raw = $record->getRawOriginal('image_path') ?? $record->image_path;
-                                            if (str_starts_with($raw, 'http://') || str_starts_with($raw, 'https://')) {
-                                                $component->state($raw);
-                                            }
-                                        }
-                                    })
-                                    ->afterStateUpdated(function ($state, callable $set) {
-                                        $clean = filled($state) ? \App\Services\MediaUrlService::processVideoUrl($state) : null;
-                                        $set('image_path', $clean);
-                                    }),
-
-                                Hidden::make('media_type')
-                                    ->default('image')
-                                    ->dehydrateStateUsing(function ($state, $get) {
-                                        $src = $get('source_type');
-                                        if (in_array($src, ['video_upload', 'video_url'])) {
-                                            return 'video';
-                                        }
-                                        $vUrl = $get('video_item_url') ?: $get('image_url');
-                                        if (\App\Services\MediaUrlService::isYouTube($vUrl)) {
-                                            return 'video';
-                                        }
-                                        return 'image';
-                                    }),
-
-                                Hidden::make('image_path')
-                                    ->default(null)
-                                    ->nullable()
-                                    ->dehydrateStateUsing(function ($state, $get) {
-                                        $src = $get('source_type');
-                                        if ($src === 'url') {
-                                            $u = $get('image_url');
-                                            return filled($u) ? \App\Services\MediaUrlService::processImageUrl($u) : null;
-                                        }
-                                        if ($src === 'video_url') {
-                                            $u = $get('video_item_url');
-                                            return filled($u) ? \App\Services\MediaUrlService::processVideoUrl($u) : null;
-                                        }
-                                        if ($src === 'video_upload') {
-                                            $v = $get('video_item_upload');
-                                            if (is_array($v)) $v = reset($v);
-                                            return $v ?: null;
-                                        }
-                                        $uploaded = $get('image_upload');
-                                        if (is_array($uploaded)) {
-                                            $uploaded = reset($uploaded);
-                                        }
-                                        return $uploaded ?: null;
-                                    }),
-                            ])
-                            ->defaultItems(1)
-                            ->reorderable(true)
-                            ->orderColumn('sort_order')
-                            ->collapsible()
-                            ->itemLabel(function (array $state): ?string {
-                                $src = $state['source_type'] ?? 'upload';
-                                $isVideo = in_array($src, ['video_upload', 'video_url']);
-                                $prefix = $isVideo ? '🎬 Video' : '🖼️ Foto';
-                                $path = $state['image_upload'] ?? $state['image_url'] ?? $state['video_item_upload'] ?? $state['video_item_url'] ?? $state['image_path'] ?? null;
-                                if (is_array($path)) $path = reset($path);
-                                if ($path) {
-                                    $short = strlen($path) > 35 ? substr($path, 0, 32) . '...' : $path;
-                                    return "{$prefix} ({$short})";
-                                }
-                                return "{$prefix} Produk";
-                            }),
-                    ])
-                    ->columnSpanFull(),
-
-                // Full-Width Section 3: Product Variants
-                Section::make('Variasi Produk (Pilihan Warna / Ukuran / Model)')
-                    ->description('Kelola variasi produk seperti pilihan warna, kapasitas, atau model lengkap dengan thumbnail foto dan stok masing-masing (opsional, jika produk memiliki variasi).')
-                    ->schema([
-                        Repeater::make('variants')
-                            ->relationship('variants')
-                            ->schema([
-                                Grid::make(3)
-                                    ->schema([
-                                        TextInput::make('name')
-                                            ->label('Nama Variasi')
-                                            ->placeholder('Contoh: R60iNC Blue atau Hitam - Size XL')
-                                            ->required()
-                                            ->columnSpan(1),
-
-                                        TextInput::make('stock')
-                                            ->label('Stok Variasi')
-                                            ->numeric()
-                                            ->default(10)
-                                            ->required()
-                                            ->columnSpan(1),
-
-                                        TextInput::make('sku')
-                                            ->label('SKU Variasi (Opsional)')
-                                            ->placeholder('Contoh: ANK-R60-BLU')
-                                            ->columnSpan(1),
-                                    ]),
-
-                                Grid::make(3)
-                                    ->schema([
-                                        TextInput::make('price')
-                                            ->label('Harga Khusus Variasi (Opsional)')
-                                            ->numeric()
-                                            ->prefix('Rp')
-                                            ->helperText('Kosongkan jika sama dengan harga normal produk')
-                                            ->columnSpan(1),
-
-                                        FileUpload::make('image_path')
-                                            ->label('Foto Thumbnail Mini Variasi')
-                                            ->image()
-                                            ->disk('public')
-                                            ->directory('products/variants')
-                                            ->visibility('public')
-                                            ->columnSpan(1),
-
-                                        Toggle::make('is_active')
-                                            ->label('Variasi Aktif')
-                                            ->default(true)
-                                            ->onColor('success')
-                                            ->inline(false)
-                                            ->columnSpan(1),
-                                    ]),
-                            ])
-                            ->defaultItems(0)
-                            ->reorderable(true)
-                            ->orderColumn('sort_order')
-                            ->collapsible()
-                            ->itemLabel(fn (array $state): ?string => 
-                                isset($state['name']) && filled($state['name'])
-                                    ? "✨ Variasi: {$state['name']} (Stok: " . ($state['stock'] ?? 0) . ")"
-                                    : "Pilihan Variasi"
-                            ),
-                    ])
-                    ->columnSpanFull(),
+                            ]),
+                    ]),
             ]);
     }
 }

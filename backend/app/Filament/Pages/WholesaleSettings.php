@@ -19,10 +19,10 @@ use UnitEnum;
 class WholesaleSettings extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-adjustments-horizontal';
-    protected static ?string $navigationLabel = 'Pengaturan Grosir & Ongkir';
+    protected static ?string $navigationLabel = 'Pengaturan Grosir & Toko';
     protected static ?string $title = 'Pengaturan Grosir, Ongkir & WhatsApp';
     protected static ?string $slug = 'wholesale-settings';
-    protected static string|UnitEnum|null $navigationGroup = 'Pengaturan Sistem';
+    protected static string|UnitEnum|null $navigationGroup = 'Toko & Pengaturan';
     protected static ?int $navigationSort = 1;
     protected string $view = 'filament.pages.wholesale-settings';
 

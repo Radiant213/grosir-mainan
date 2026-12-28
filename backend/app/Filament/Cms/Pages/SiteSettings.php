@@ -26,8 +26,8 @@ class SiteSettings extends Page
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-cog-6-tooth';
     protected static ?string $navigationLabel = 'Identitas & Kontak';
     protected static ?string $title = 'Identitas & Kontak Toko';
-    protected static string|UnitEnum|null $navigationGroup = 'Konten & Tampilan';
-    protected static ?int $navigationSort = 3;
+    protected static string|UnitEnum|null $navigationGroup = 'Toko & Pengaturan';
+    protected static ?int $navigationSort = 2;
     protected string $view = 'filament.cms.pages.site-settings';
 
     public ?array $settings = [];
@@ -59,46 +59,48 @@ class SiteSettings extends Page
     {
         return [
             // General & Branding
-            'site_name' => 'Radiant Studio',
-            'site_tagline' => 'Premium E-Commerce Experience',
+            'site_name' => 'Toko Grosir Mainan',
+            'site_tagline' => 'Pusat Grosir & Distributor Mainan Anak Ber-SNI',
             'site_logo' => null,
             'site_favicon' => null,
-            'site_email' => 'hello@radiantcode.web.id',
-            'site_phone' => '+6287878444402',
-            'site_whatsapp' => '+6287878444402',
-            'site_address' => '',
+            'site_email' => 'admin@tokogrosirmainan.com',
+            'site_phone' => '+62 812-3456-7890',
+            'site_whatsapp' => '+6281234567890',
+            'site_address' => 'Kawasan Pergudangan Sentra Niaga Blok B No. 12, Tangerang, Banten',
             'site_currency' => 'IDR',
-            'copyright_text' => '© {year} Radiant Studio E-Commerce. All Rights Reserved.',
-            'powered_by_text' => 'Powered by Laravel 11 API & React',
+            'copyright_text' => '© {year} Toko Grosir Mainan. Hak cipta dilindungi undang-undang.',
+            'powered_by_text' => 'Platform Grosir Mainan B2B • Invoice Resmi PDF',
             'maintenance_mode' => '0',
+            'enable_language_switcher' => '0',
 
             // Announcement Bar
             'announcement_active' => '1',
-            'announcement_text' => '🚚 Gratis Ongkir ke Seluruh Indonesia — Belanja Sekarang!',
-            'announcement_text_en' => '🚚 Free Shipping Across Indonesia — Shop Now!',
-            'announcement_link' => '/products',
-            'announcement_bg_color' => '#0f172a',
-            'announcement_text_color' => '#ffffff',
+            'announcement_text' => 'Order Kartonan? Konsultasi Ongkir Kargo JTR & Indah Cargo Gratis via WhatsApp',
+            'announcement_text_en' => 'Carton Orders? Free Cargo Shipping Consultation via WhatsApp',
+            'announcement_right_text' => 'Portal Grosir B2B • Invoice Resmi PDF',
+            'announcement_link' => '/products?view=table',
+            'announcement_bg_color' => '#0F172A',
+            'announcement_text_color' => '#FFFFFF',
 
             // Social Links
-            'social_whatsapp' => 'https://wa.me/+6287878444402',
-            'social_instagram' => 'https://instagram.com/radofdiant',
-            'social_twitter' => 'https://twitter.com/radiant213_',
-            'social_github' => 'https://github.com/Radiant213',
+            'social_whatsapp' => 'https://wa.me/6281234567890',
+            'social_instagram' => '',
+            'social_twitter' => '',
+            'social_github' => '',
             'social_tiktok' => '',
             'social_youtube' => '',
 
             // Footer
-            'footer_about_desc' => 'Marketplace premium Indonesia dengan koleksi produk berkualitas tinggi. Kami mengutamakan kualitas, keaslian, dan pengalaman belanja yang menyenangkan.',
-            'footer_about_desc_en' => 'Premium Indonesian marketplace with high-quality product collections. We prioritize quality, authenticity, and a delightful shopping experience.',
-            'footer_payment_methods' => 'MIDTRANS,QRIS,BCA / MANDIRI,GOPAY / OVO',
+            'footer_about_desc' => 'Toko Grosir Mainan adalah pusat grosir & distributor mainan anak ber-SNI terpercaya untuk toko mainan, reseller marketplace, sekolah/PAUD, dan pengadaan partai di seluruh Indonesia.',
+            'footer_about_desc_en' => 'Toko Grosir Mainan is a trusted B2B wholesale distributor of SNI-certified kids toys for retail shops, resellers, and institutions across Indonesia.',
+            'footer_payment_methods' => 'MIDTRANS,QRIS,BCA,MANDIRI,BNI,BRI,GOPAY,SHOPEEPAY',
 
             // Trust Pillars
             'footer_trust_pillars' => [
-                ['icon' => 'Truck', 'title' => 'Gratis Ongkir', 'title_en' => 'Free Shipping', 'subtitle' => 'Seluruh Indonesia', 'subtitle_en' => 'Across Indonesia'],
-                ['icon' => 'ShieldCheck', 'title' => '100% Original', 'title_en' => '100% Authentic', 'subtitle' => 'Produk Terverifikasi', 'subtitle_en' => 'Verified Products'],
-                ['icon' => 'RotateCcw', 'title' => 'Garansi 30 Hari', 'title_en' => '30-Day Guarantee', 'subtitle' => 'Uang Kembali', 'subtitle_en' => 'Money Back'],
-                ['icon' => 'Headphones', 'title' => 'CS 24/7', 'title_en' => 'CS 24/7', 'subtitle' => 'Siap Membantu', 'subtitle_en' => 'Ready to Help'],
+                ['icon' => 'ShieldCheck', 'title' => 'Produk Ber-SNI', 'title_en' => 'SNI Certified', 'subtitle' => 'Aman & resmi untuk ritel', 'subtitle_en' => 'Safe for retail'],
+                ['icon' => 'BarChart3', 'title' => 'Harga Bertingkat', 'title_en' => 'Tiered Pricing', 'subtitle' => 'Makin banyak makin hemat', 'subtitle_en' => 'Volume discounts'],
+                ['icon' => 'Truck', 'title' => 'Support Kargo', 'title_en' => 'Cargo Support', 'subtitle' => 'JTR, Indah & Sentral Cargo', 'subtitle_en' => 'Nationwide cargo'],
+                ['icon' => 'FileText', 'title' => 'Invoice PDF', 'title_en' => 'PDF Invoice', 'subtitle' => 'Otomatis terbit per order', 'subtitle_en' => 'Ready for accounting'],
             ],
         ];
     }
@@ -184,9 +186,15 @@ class SiteSettings extends Page
                                                 ->label('Teks Pengumuman (EN)')
                                                 ->maxLength(255),
                                         ]),
-                                        TextInput::make('announcement_link')
-                                            ->label('Link Tujuan (Opsional)')
-                                            ->placeholder('/products atau https://...'),
+                                        Grid::make(2)->schema([
+                                            TextInput::make('announcement_right_text')
+                                                ->label('Teks Topbar Kanan')
+                                                ->placeholder('Portal Grosir B2B • Invoice Resmi PDF')
+                                                ->maxLength(150),
+                                            TextInput::make('announcement_link')
+                                                ->label('Link Tujuan (Opsional)')
+                                                ->placeholder('/products atau https://...'),
+                                        ]),
                                         Grid::make(2)->schema([
                                             ColorPicker::make('announcement_bg_color')
                                                 ->label('Warna Background'),
@@ -294,11 +302,15 @@ class SiteSettings extends Page
                                         Textarea::make('footer_about_desc')
                                             ->label('Deskripsi Singkat Toko di Footer')
                                             ->rows(3)
-                                            ->placeholder('Platform e-commerce premium terpercaya...'),
+                                            ->placeholder('Pusat grosir & distributor mainan anak ber-SNI...'),
                                         TextInput::make('footer_payment_methods')
                                             ->label('Daftar Metode Pembayaran (Pisahkan koma)')
-                                            ->helperText('Contoh: MIDTRANS,QRIS,BCA / MANDIRI,GOPAY / OVO')
+                                            ->helperText('Contoh: MIDTRANS,QRIS,BCA,MANDIRI,BNI,BRI')
                                             ->maxLength(255),
+                                        Toggle::make('enable_language_switcher')
+                                            ->label('Tampilkan Pengganti Bahasa (ID / EN) di Footer')
+                                            ->helperText('Biarkan nonaktif untuk storefront khusus Indonesia.')
+                                            ->onColor('primary'),
                                     ]),
                             ]),
                     ]),
@@ -312,6 +324,7 @@ class SiteSettings extends Page
         $settingTypes = [
             'maintenance_mode' => 'boolean',
             'announcement_active' => 'boolean',
+            'enable_language_switcher' => 'boolean',
             'footer_trust_pillars' => 'json',
             'site_logo' => 'image',
             'site_favicon' => 'image',

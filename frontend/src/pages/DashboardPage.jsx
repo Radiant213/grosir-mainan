@@ -1243,7 +1243,7 @@ const DashboardPage = () => {
                 <div>
                   <h3 className="text-base font-extrabold text-slate-900">Biodata & Kontak Diri</h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Informasi dasar akun pengguna Radiant Studio Anda.
+                    Informasi dasar akun mitra grosir Anda.
                   </p>
                 </div>
 

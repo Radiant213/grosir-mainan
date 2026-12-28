@@ -46,7 +46,7 @@ class CatalogExportController extends Controller
             ->orderBy('name')
             ->get();
 
-        $storeName = 'GrosirMainan';
+        $storeName = 'Toko Grosir Mainan';
         if (Schema::hasTable('cms_settings')) {
             $storeName = CmsSetting::where('key', 'site_name')->value('value') ?: $storeName;
         }

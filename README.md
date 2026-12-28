@@ -1,322 +1,318 @@
-# RadiantCommerce - Modern Full-Stack E-Commerce Platform
+# GrosirMainan — Platform E-Commerce & Grosir Mainan B2B
 
-RadiantCommerce is an enterprise-grade full-stack e-commerce monorepo featuring a robust Laravel RESTful API backend, a Filament-powered administrative panel, an integrated Midtrans payment gateway, and modern React client applications built with Vite and Tailwind CSS.
+Platform e-commerce grosir mainan full-stack berbasis monorepo yang menggabungkan REST API Laravel 13, panel administrasi terpadu Filament 5 (`/admin`), storefront React 19 + Vite 8 + Tailwind CSS 4, caching/session/queue Valkey 8, serta container Docker yang terisolasi dan kompatibel dengan arsitektur ARM64.
 
----
-
-## Table of Contents
-
-- [Architecture Overview](#architecture-overview)
-- [Directory Structure](#directory-structure)
-- [Technology Stack](#technology-stack)
-- [Key Features](#key-features)
-- [API Reference](#api-reference)
-- [Installation & Getting Started](#installation--getting-started)
-  - [Prerequisites](#prerequisites)
-  - [Backend Setup](#backend-setup)
-  - [Frontend Setup](#frontend-setup)
-- [Environment Configuration](#environment-configuration)
-- [Payment Gateway Integration (Midtrans)](#payment-gateway-integration-midtrans)
-- [Testing](#testing)
-- [License](#license)
+- **Production Storefront:** https://grosir.radiantcode.web.id
+- **Panel Admin Terpadu:** https://grosir.radiantcode.web.id/admin
+- **Health Check:** https://grosir.radiantcode.web.id/up
 
 ---
 
-## Architecture Overview
+## Daftar Isi
 
-The repository is structured as a decoupled monorepo containing:
+- [Arsitektur](#arsitektur)
+- [Struktur Direktori](#struktur-direktori)
+- [Stack Teknologi](#stack-teknologi)
+- [Fitur Utama](#fitur-utama)
+- [Referensi API](#referensi-api)
+- [Menjalankan di Lokal (Development)](#menjalankan-di-lokal-development)
+- [Deploy Produksi (Docker Terisolasi)](#deploy-produksi-docker-terisolasi)
+- [Konfigurasi Environment](#konfigurasi-environment)
+- [Integrasi Midtrans & Ongkir](#integrasi-midtrans--ongkir)
+- [Pengujian & Validasi](#pengujian--validasi)
+- [Catatan Penting & Lisensi](#catatan-penting--lisensi)
 
-1. **Backend Service (`/backend`)**: Headless REST API powered by Laravel, handling business logic, authentication, transactional data, notifications, and payment processing. Includes an administrative dashboard powered by Filament.
-2. **Frontend Client (`/frontend-demo-1`)**: High-performance Single Page Application (SPA) built with React 19, Vite, and Tailwind CSS.
-3. **Shared Logic Layer (`/shared`)**: Reusable API clients, React Context providers (Authentication, Cart, Wishlist, Multi-language i18n), and common utility functions across frontend applications.
-4. **Documentation (`/docs`)**: Architecture references, design system specifications, and design assets.
+---
 
-```
-                    +-----------------------------+
-                    |      Filament Admin         |
-                    |      (Internal Team)        |
-                    +--------------+--------------+
-                                   |
-+--------------------+             v             +--------------------+
-|  React Client SPA  | <---> [ Laravel API ] <-> |  Midtrans Gateway  |
-| (frontend-demo-1)  |       [  & Database ]     | (Snap & Webhooks)  |
-+---------+----------+             ^             +--------------------+
-          |                        |
-          +---- [ Shared Logic ] --+
-             (Contexts & API SDK)
+## Arsitektur
+
+Monorepo ini terbagi menjadi 4 lapisan utama:
+
+1. **Backend (`/backend`)**: REST API headless Laravel 13 + panel tunggal Filament 5 (`/admin`) yang mengelola operasional toko, harga grosir bertingkat, konfirmasi ongkir kargo, invoice PDF, export katalog, dan konten CMS esensial.
+2. **Frontend (`/frontend`)**: SPA storefront B2B berbasis React 19, Vite 8, dan Tailwind CSS 4 dengan tampilan Grid dan Mode Order Cepat (tabel grosir).
+3. **Shared Layer (`/shared`)**: Klien API Axios, Context API (`AuthContext`, `CartContext`, `CmsContext`, `WishlistContext`, `LanguageContext`), loader Midtrans Snap berbasis env, dan helper perhitungan harga grosir.
+4. **Docker (`/docker` & `docker-compose.yml`)**: Stack terisolasi penuh bernama `grosir-mainan` yang berjalan di belakang reverse proxy host (`proxy-net` / loopback `127.0.0.1:8085:80`).
+
+```text
+Internet (HTTPS 443)
+        |
+   [reverse-proxy] (host Nginx + Let's Encrypt)
+        |
+   [grosir-web] (nginx:alpine, proxy-net + grosir-net)
+     ├── /               -> SPA static build (/var/www/frontend/dist)
+     ├── /storage/*      -> Media publik backend (WebP)
+     └── /api, /admin, /livewire, /sanctum, /up, /auth
+                |
+           [grosir-app] (PHP-FPM 8.3 ARM64 + OPcache + phpredis + GD WebP)
+           [grosir-worker] (php artisan queue:work)
+                |
+     ├── [grosir-db]     (mariadb:11, volume grosir_db_data)
+     └── [grosir-valkey] (valkey/valkey:8-alpine, cache/session/queue)
 ```
 
 ---
 
-## Directory Structure
+## Struktur Direktori
 
-```
+```text
 .
-├── backend/                  # Laravel REST API & Filament Admin Panel
+├── backend/                    # Laravel 13 REST API & Filament 5 Admin Panel
 │   ├── app/
-│   │   ├── Filament/         # Admin resources (Products, Orders, Users, Reviews)
-│   │   ├── Http/Controllers/ # REST API endpoints
-│   │   ├── Mail/             # Transactional email templates
-│   │   ├── Models/           # Eloquent data models
-│   │   └── Services/         # Order, Cart, and Midtrans business services
-│   ├── config/               # Application, CORS, and payment configurations
-│   ├── database/             # Migrations, seeders, and model factories
-│   ├── routes/               # API, Web, and Console routes
-│   └── tests/                # Automated feature and unit test suites
-├── frontend-demo-1/          # React SPA (Modern Minimalist Studio Theme)
-│   ├── public/               # Static assets and icons
+│   │   ├── Filament/           # Panel tunggal /admin (Resource Produk, Order, CMS, WholesaleSettings)
+│   │   ├── Http/Controllers/   # API controllers (Product, Cart, Order, Shipping, CatalogExport, CMS)
+│   │   ├── Mail/               # Transactional mail termasuk ShippingQuoteReadyMail
+│   │   ├── Models/             # Eloquent models termasuk ProductPriceTier
+│   │   └── Services/           # PricingService, ShippingRateService, InvoicePdfService, MediaUrlService
+│   ├── config/                 # Konfigurasi app, cache/session/queue (redis), shipping
+│   ├── database/               # Migrations & seeders (WholesaleSettingsSeeder, CmsSeeder)
+│   ├── resources/views/        # Blade views untuk PDF Invoice, PDF Katalog, Email, dan Filament
+│   ├── routes/                 # api.php & web.php (/cms redirect ke /admin)
+│   └── tests/                  # PHPUnit tests (WholesalePricingTest, ShippingAndInvoiceTest)
+├── frontend/                   # React 19 + Vite 8 + Tailwind CSS 4 SPA
 │   ├── src/
-│   │   ├── assets/           # Local visual assets
-│   │   ├── components/       # UI components (Navbar, Footer, CartDrawer, etc.)
-│   │   ├── pages/            # Application views (Products, Detail, Checkout, etc.)
-│   │   ├── App.jsx           # Main router and layout wrapper
-│   │   └── main.jsx          # SPA entrypoint
+│   │   ├── components/         # Navbar, Footer, ProductCard, CartDrawer, CatalogDownloadButton
+│   │   ├── pages/              # HomePage, ProductsPage, ProductDetailPage, CheckoutPage, DashboardPage
+│   │   ├── App.jsx
+│   │   └── index.css           # Design tokens @theme Tailwind CSS 4
 │   └── package.json
-├── shared/                   # Shared modules for frontends
-│   ├── api/                  # Axios HTTP client and domain API methods
-│   ├── context/              # Auth, Cart, Wishlist, and Language Contexts
-│   └── utils/                # Currency formatters, date helpers, Snap loader
-├── docs/                     # Design documentation and theme specifications
-├── .gitignore                # Global workspace gitignore
-└── README.md                 # Project documentation
+├── shared/                     # Modul bersama untuk storefront
+│   ├── api/                    # Axios client + wrapper produk, order (PDF blob), shipping, catalog, CMS
+│   ├── context/                # Auth, Cart, Cms, Wishlist, Language contexts
+│   └── utils/                  # midtransSnap.js (env-driven), wholesalePrice.js, formatters
+├── docker/
+│   ├── nginx/default.conf      # Routing SPA + FastCGI grosir-app:9000 + proxy headers
+│   └── php/                    # Dockerfile PHP 8.3 ARM64 + custom.ini (OPcache produksi)
+├── docs/                       # Dokumentasi desain
+├── docker-compose.yml          # Orkestrasi terisolasi grosir-mainan
+└── README.md
 ```
 
 ---
 
-## Technology Stack
+## Stack Teknologi
 
-### Backend
-- **Framework**: Laravel 11/12 (PHP 8.2+)
-- **Admin Panel**: Filament v3 / v4 (Livewire & Alpine.js)
-- **Authentication**: Laravel Sanctum (Token-based SPA authentication)
-- **Database**: MySQL / MariaDB (Supports SQLite for lightweight testing)
-- **Payment Gateway**: Midtrans PHP SDK (Snap Payment Engine)
-- **Testing**: PHPUnit
+### Backend & Infrastruktur
+- **Runtime & Framework**: PHP `^8.3` (image `php:8.3.36-fpm`), Laravel `^13.17`
+- **Admin Panel**: Filament `^5.7` (Livewire `^4.4`), satu panel terpadu di `/admin`
+- **Auth**: Laravel Sanctum `^4.3` & Laravel Socialite `^5.31` (Google OAuth)
+- **Database**: MariaDB 11 (`grosir-db`), mendukung SQLite `:memory:` untuk test tertentu
+- **Cache, Session & Queue**: Valkey 8 (`valkey/valkey:8-alpine`) via ekstensi `phpredis`
+- **PDF & Media**: `barryvdh/laravel-dompdf` `^3.1`, ekstensi GD (`--with-webp`) untuk konversi gambar produk otomatis ke WebP
+- **Payment Gateway**: `midtrans/midtrans-php` `^2.6` (Snap + Webhook)
+- **Testing**: PHPUnit `^12.5`
 
 ### Frontend
-- **Framework**: React 19
-- **Build Tool**: Vite 6+
-- **Routing**: React Router v7
-- **Styling**: Tailwind CSS v4
-- **Icons**: Lucide React
-- **HTTP Client**: Axios
-
-### Shared Layer
-- Modular Context API (State persistence with `localStorage`)
-- Centralized Axios interceptors for automated bearer token handling
-- Dual-language dictionary (Indonesian & English)
+- **Library & Build**: React `^19.2`, Vite `^8.2`, React Router `^7.18`
+- **Styling**: Tailwind CSS `^4.3` (`@tailwindcss/vite`, font `Plus Jakarta Sans`, `tabular-nums`)
+- **HTTP, Icons & Lint**: Axios `^1.20`, Lucide React `^1.38`, `oxlint` `^1.79`
 
 ---
 
-## Key Features
+## Fitur Utama
 
-### 1. Customer Experience
-- **Authentication & User Profiles**: User registration, login, profile management, and password update via Sanctum tokens.
-- **Multiple Address Book**: Add, edit, delete, and designate primary delivery addresses.
-- **Product Catalog & Discovery**: Fast filtering by category, search by keyword, featured products, best sellers, and new arrivals.
-- **Product Detail & Gallery**: Multi-image gallery, real-time stock indicator, and customer reviews display.
-- **Shopping Cart & Checkout**: Real-time quantity sync, automatic subtotal and shipping calculations.
-- **Wishlist**: Quick bookmarking with persisted storage across sessions.
-- **Midtrans Payment Integration**: Integrated Snap popup supporting GoPay, QRIS, Virtual Accounts (BCA, Mandiri, BNI, BRI), Credit/Debit Cards, and Convenience Stores.
-- **Order Management & Tracking**: View order histories, payment statuses (`pending`, `paid`, `cancelled`), and invoice breakdowns.
-- **Bilingual Interface**: Seamless switching between Bahasa Indonesia and English.
+### 1. Domain Grosir Mainan & Pengaturan Mandiri Admin
+- Atribut grosir pada produk: `sku` (unik), `is_sni`, `sni_number`, `age_range`, `moq`, `qty_step`, `pcs_per_carton`, `weight_gram`, dan dimensi (`length_cm`, `width_cm`, `height_cm`).
+- **Harga grosir bertingkat (`product_price_tiers`)**: `PricingService` otomatis memilih tier `min_qty <= qty` tertinggi di keranjang dan checkout.
+- **Konversi gambar WebP otomatis**: Upload gambar produk di admin dikompresi otomatis ke WebP lewat GD PHP.
+- **Pengaturan toggle mandiri** di Filament `/admin` (`WholesaleSettings`):
+  - `wholesale_price_visibility`: `public` atau `auth_only` (sembunyikan tier harga untuk tamu).
+  - `enforce_moq`: aktif/nonaktifkan kewajiban pembelian sesuai MOQ.
+  - `enable_cargo_quote` & `cargo_quote_threshold_kg`: saran otomatis konfirmasi ongkir kargo (default `30` kg).
+  - `store_origin_postal_code` & `store_origin_area_id`: lokasi gudang asal.
+  - `whatsapp_admin_number` & `enable_whatsapp_checkout`.
+  - `enable_catalog_download`: tampil/sembunyikan tombol download katalog PDF/Excel.
 
-### 2. Administrator & Merchant Tools (Filament)
-- **Executive Dashboard**: Key performance metrics, total revenue counters, and recent order feeds.
-- **Product Management**: SKU generation, price settings, stock levels, category assignments, and multi-image uploaders.
-- **Category Management**: Hierarchical categorization with slug auto-generation.
-- **Order Processing**: Detailed order inspection, manual or automated payment status updates, shipping tracking notes.
-- **Customer Moderation**: Customer lists, address records, and customer review approvals.
+### 2. Pengiriman Volumetrik, Kargo Manual & Invoice PDF
+- **`ShippingRateService` (Driver Pattern)**: menghitung berat tagih (`chargeable_weight_gram`) dari nilai terbesar antara berat aktual dan berat volumetrik `(P × L × T / 6000) × 1000` gram. Mendukung driver `mock`, `biteship`, dan `rajaongkir`.
+- **Alur Konfirmasi Ongkir Kargo (`awaiting_shipping_quote`)**: pembeli dapat memilih mode `manual_cargo_quote` sehingga order tersimpan dengan ongkir `0` tanpa membuka Snap terlebih dulu. Admin kemudian menjalankan aksi **"Tetapkan Ongkir Kargo & Kirim Invoice"** di `OrderResource`, lalu status berubah menjadi `pending` dan email notifikasi dikirim ke pembeli.
+- **Invoice Formal PDF**: nomor invoice otomatis `INV/YYYYMM/XXXX` dengan kop toko dari `SiteSettings`, SKU, tier harga, berat/volumetrik, ongkir/kargo, badge status, dan info pembayaran. Bisa diunduh pembeli (`/api/orders/{id}/invoice-pdf`) maupun admin (`/admin/orders/{order}/invoice-pdf`).
+- **Export Katalog Grosir**: unduh katalog produk dalam format PDF atau Excel (`.xlsx`) via `/api/catalog/export?format=pdf|xlsx`.
+
+### 3. Storefront B2B & Panel Tunggal `/admin`
+- Panel `/cms` sudah digabung ke `/admin` (akses khusus role `admin`; rute `/cms` redirect ke `/admin`). Resource CMS esensial berada di grup navigasi **Konten & Tampilan** (`SiteSettings`, `BannerResource`, `PageResource`).
+- Endpoint publik `/api/cms/*` tetap aktif untuk banner, halaman informasi (syarat grosir/retur), menu, dan footer.
+- `ProductsPage` menyediakan filter kategori, rentang usia, toggle SNI, serta toggle **Tampilan Grid** vs **Mode Order Cepat (Tabel Grosir)** dengan highlight tier langsung dan tombol tambah massal ke keranjang.
+- `ProductDetailPage` menampilkan tabel harga grosir bertingkat aktif, pemilih varian sederhana, dan info berat/dimensi volumetrik.
+- `DashboardPage` menampilkan badge `Menunggu Konfirmasi Ongkir Kargo`, tombol bayar Midtrans saat status `pending`, dan tombol **Download Invoice (PDF)**.
 
 ---
 
-## API Reference
+## Referensi API
 
-All API routes are prefixed with `/api`.
+Seluruh endpoint berada di bawah prefix `/api`.
 
-### Public Endpoints
-| Method | Endpoint | Description |
+### Endpoint Publik
+| Method | Endpoint | Keterangan |
 |---|---|---|
-| `POST` | `/api/auth/register` | Create a new customer account |
-| `POST` | `/api/auth/login` | Authenticate customer and receive bearer token |
-| `GET` | `/api/products` | Paginated product list with search & category filters |
-| `GET` | `/api/products/{slug}` | Detailed product data with images and category |
-| `GET` | `/api/products/featured` | Curated list of featured products |
-| `GET` | `/api/products/best-sellers` | Top-selling products |
-| `GET` | `/api/products/new-arrivals` | Latest inventory additions |
-| `GET` | `/api/categories` | List all active product categories |
-| `GET` | `/api/categories/{slug}` | Retrieve single category details |
-| `GET` | `/api/products/{productId}/reviews` | Fetch reviews for a specific product |
-| `POST` | `/api/payments/notification` | Midtrans Webhook URL for transaction lifecycle events |
+| `POST` | `/api/auth/register` | Registrasi akun pembeli |
+| `POST` | `/api/auth/login` | Login dan ambil Sanctum bearer token |
+| `POST` | `/api/auth/forgot-password` | Kirim tautan reset password |
+| `POST` | `/api/auth/reset-password` | Reset password dengan token |
+| `GET` | `/api/auth/email/verify/{id}/{hash}` | Verifikasi email |
+| `GET` | `/api/auth/google/redirect` | Redirect Google OAuth |
+| `POST` | `/api/auth/google/token` | Tukar token Google OAuth |
+| `GET` | `/api/products` | Daftar produk (filter kategori, search, `age_range`, `is_sni`) |
+| `GET` | `/api/products/featured` | Produk unggulan |
+| `GET` | `/api/products/best-sellers` | Produk terlaris |
+| `GET` | `/api/products/new-arrivals` | Produk terbaru |
+| `GET` | `/api/products/{slug}` | Detail produk beserta `price_tiers` (sesuai visibilitas) |
+| `GET` | `/api/categories` | Daftar kategori |
+| `GET` | `/api/categories/{slug}` | Detail kategori |
+| `GET` | `/api/products/{productId}/reviews` | Ulasan produk |
+| `GET` | `/api/settings/public` | Pengaturan publik & toggle grosir |
+| `POST` | `/api/shipping/rates` | Estimasi ongkir reguler & kargo berdasarkan berat volumetrik |
+| `GET` | `/api/shipping/areas?q=...` | Pencarian area/kode pos tujuan |
+| `GET` | `/api/catalog/export?format=pdf\|xlsx` | Unduh katalog grosir (PDF atau Excel) |
+| `GET\|POST` | `/api/payments/notification` | Webhook notifikasi Midtrans (alias: `/api/payments/notifications`) |
+| `GET` | `/api/cms/bootstrap` | Payload awal CMS (cache) |
+| `GET` | `/api/cms/settings`, `/homepage`, `/menus/{location}`, `/pages`, `/pages/{slug}`, `/banners/{placement?}`, `/footer`, `/popups` | Endpoint konten publik CMS |
 
-### Protected Endpoints (Requires `Authorization: Bearer <token>`)
-| Method | Endpoint | Description |
+### Endpoint Terproteksi (`Authorization: Bearer <token>`)
+| Method | Endpoint | Keterangan |
 |---|---|---|
-| `GET` | `/api/auth/user` | Fetch current authenticated user profile |
-| `PUT` | `/api/auth/profile` | Update profile information (name, phone) |
-| `PUT` | `/api/auth/password` | Update account password |
-| `POST` | `/api/auth/logout` | Invalidate current session token |
-| `GET` | `/api/addresses` | List all saved delivery addresses |
-| `POST` | `/api/addresses` | Create a new delivery address |
-| `PUT` | `/api/addresses/{id}` | Update existing address details |
-| `DELETE` | `/api/addresses/{id}` | Remove address record |
-| `POST` | `/api/addresses/{id}/primary`| Set target address as primary |
-| `GET` | `/api/cart` | Get current active cart with product details |
-| `POST` | `/api/cart/items` | Add product to cart |
-| `PUT` | `/api/cart/items/{id}` | Update cart item quantity |
-| `DELETE` | `/api/cart/items/{id}` | Remove line item from cart |
-| `DELETE` | `/api/cart/clear` | Empty cart |
-| `GET` | `/api/orders` | Fetch user's order history |
-| `GET` | `/api/orders/{id}` | Detailed order status and invoice |
-| `POST` | `/api/orders` | Create order and checkout from current cart |
-| `PUT` | `/api/orders/{id}/cancel` | Cancel an unpaid order |
-| `GET` | `/api/payments/{orderId}/snap-token` | Generate Midtrans Snap payment token |
-| `GET` | `/api/payments/{orderId}/status` | Check remote payment status from Midtrans |
-| `GET` | `/api/wishlist` | Retrieve customer wishlist |
-| `POST` | `/api/wishlist/toggle` | Add/remove item from wishlist |
-| `POST` | `/api/products/{productId}/reviews` | Submit product review and rating |
+| `GET` | `/api/auth/user` | Profil pengguna aktif |
+| `POST` | `/api/auth/logout` | Logout & cabut token |
+| `POST` | `/api/auth/panel-link` | SSO tautan masuk ke panel `/admin` (admin only) |
+| `PUT\|POST` | `/api/auth/profile` | Ubah profil |
+| `PUT` | `/api/auth/password` | Ubah password |
+| `POST` | `/api/auth/email/resend` | Kirim ulang email verifikasi |
+| `GET\|POST\|PUT\|DELETE` | `/api/addresses`, `/api/addresses/{address}`, `/api/addresses/{address}/primary` | Buku alamat (termasuk `postal_code` & `area_id`) |
+| `GET\|POST\|PUT\|DELETE` | `/api/cart`, `/api/cart/items`, `/api/cart/items/{id}`, `/api/cart/clear` | Keranjang dengan harga tier otomatis |
+| `GET\|POST` | `/api/orders`, `/api/orders/{id}` | Riwayat, detail, dan pembuatan order (`auto_courier` / `manual_cargo_quote`) |
+| `PUT` | `/api/orders/{id}/cancel` | Batalkan order |
+| `POST` | `/api/orders/{id}/confirm-delivery` | Konfirmasi pesanan diterima |
+| `GET` | `/api/orders/{id}/invoice-pdf` | Unduh Invoice Formal PDF milik pembeli |
+| `GET` | `/api/payments/{orderId}/snap-token` | Ambil token Midtrans Snap |
+| `GET` | `/api/payments/{orderId}/status` | Cek status pembayaran ke Midtrans |
+| `GET\|POST\|DELETE` | `/api/wishlist`, `/api/wishlist/toggle`, `/api/wishlist/{productId}` | Wishlist pengguna |
+| `POST\|DELETE` | `/api/products/{productId}/reviews`, `/api/reviews/{id}` | Tambah / hapus ulasan |
 
 ---
 
-## Installation & Getting Started
+## Menjalankan di Lokal (Development)
 
-### Prerequisites
-- **PHP**: >= 8.2 with `pdo`, `mbstring`, `openssl`, `curl`, `gd`, `zip` extensions enabled
-- **Composer**: >= 2.x
-- **Node.js**: >= 18.x with `npm`
-- **Database Server**: MySQL 8.x or SQLite 3
+### Prasyarat
+- PHP `>= 8.3` (ekstensi: `pdo_mysql`/`pdo_sqlite`, `mbstring`, `openssl`, `curl`, `gd` dengan WebP, `zip`, `intl`, `bcmath`, `exif`)
+- Composer `>= 2.x`
+- Node.js `>= 20` & `npm`
+- MariaDB 11 / MySQL 8 (atau SQLite untuk test lokal)
 
----
-
-### Backend Setup
-
-1. Open terminal and navigate into the `backend` directory:
-   ```bash
-   cd backend
-   ```
-
-2. Install PHP dependencies:
-   ```bash
-   composer install
-   ```
-
-3. Configure environment settings:
-   ```bash
-   cp .env.example .env
-   php artisan key:generate
-   ```
-
-4. Configure your database settings inside `backend/.env`:
-   ```env
-   DB_CONNECTION=mysql
-   DB_HOST=127.0.0.1
-   DB_PORT=3306
-   DB_DATABASE=ecommerce_db
-   DB_USERNAME=root
-   DB_PASSWORD=
-   ```
-
-5. Run database migrations and seed sample demo data:
-   ```bash
-   php artisan migrate --seed
-   ```
-
-6. Link public storage directory for media assets:
-   ```bash
-   php artisan storage:link
-   ```
-
-7. Start the local backend development server:
-   ```bash
-   php artisan serve
-   ```
-   The backend API will run at `http://127.0.0.1:8000`.  
-   The Filament Admin Panel is accessible at `http://127.0.0.1:8000/admin`.
-
----
-
-### Frontend Setup
-
-1. Open a new terminal and navigate into the `frontend-demo-1` directory:
-   ```bash
-   cd frontend-demo-1
-   ```
-
-2. Install Node dependencies:
-   ```bash
-   npm install
-   ```
-
-3. Configure environment settings:
-   ```bash
-   cp .env.example .env
-   ```
-
-4. Verify or adjust variables in `frontend-demo-1/.env`:
-   ```env
-   VITE_API_URL=http://localhost:8000/api
-   VITE_MIDTRANS_CLIENT_KEY=your_midtrans_client_key
-   ```
-
-5. Start the Vite development server:
-   ```bash
-   npm run dev
-   ```
-   The client application will run at `http://localhost:5173`.
-
----
-
-## Environment Configuration
-
-### Backend (`backend/.env`)
-| Variable | Description | Default / Example |
-|---|---|---|
-| `APP_NAME` | Name of the application | `RadiantCommerce` |
-| `APP_URL` | Base URL of backend server | `http://localhost:8000` |
-| `FRONTEND_URLS` | Allowed origin URLs for CORS | `http://localhost:5173,http://127.0.0.1:5173` |
-| `MIDTRANS_SERVER_KEY` | Midtrans Secret Server Key | `SB-Mid-server-...` |
-| `MIDTRANS_CLIENT_KEY` | Midtrans Client Key | `SB-Mid-client-...` |
-| `MIDTRANS_IS_PRODUCTION` | Production flag for payments | `false` |
-| `MIDTRANS_MERCHANT_ID` | Merchant ID assigned by Midtrans | `G123456789` |
-
-### Frontend (`frontend-demo-1/.env`)
-| Variable | Description | Default / Example |
-|---|---|---|
-| `VITE_API_URL` | Endpoint URL pointing to Backend API | `http://localhost:8000/api` |
-| `VITE_MIDTRANS_CLIENT_KEY` | Midtrans Client Key for Snap JS SDK | `SB-Mid-client-...` |
-
----
-
-## Payment Gateway Integration (Midtrans)
-
-1. Register or sign in to your [Midtrans Dashboard](https://dashboard.midtrans.com/).
-2. Switch to **Sandbox Mode** for local testing.
-3. Obtain your **Server Key** and **Client Key** from `Settings > Access Keys`.
-4. Add the keys to `backend/.env` and `frontend-demo-1/.env`.
-5. Set your Payment Webhook / Notification URL in Midtrans Dashboard (`Settings > Configuration > Payment Notification URL`):
-   ```
-   https://your-domain.com/api/payments/notification
-   ```
-   *(For local testing, use tunneling tools such as Ngrok or Cloudflare Tunnels to forward webhooks).*
-
----
-
-## Testing
-
-Run the automated backend test suite using PHPUnit:
-
+### Backend
 ```bash
 cd backend
-php artisan test
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate
+php artisan db:seed --class=WholesaleSettingsSeeder
+php artisan db:seed --class=CmsSeeder
+php artisan storage:link
+php artisan serve
 ```
+API tersedia di `http://127.0.0.1:8000` dan panel admin di `http://127.0.0.1:8000/admin`.
 
-To run a specific test suite:
+### Frontend
 ```bash
-php artisan test --filter=EcommerceApiTest
+cd frontend
+npm install
+cp .env.example .env
+npm run dev
+```
+Storefront berjalan di `http://localhost:5173`.
+
+---
+
+## Deploy Produksi (Docker Terisolasi)
+
+Konfigurasi `docker-compose.yml` diisolasi penuh dengan nama project `grosir-mainan`, network `grosir-net`, volume `grosir_db_data` & `grosir_valkey_data`, serta binding host loopback `${APP_HTTP_PORT:-127.0.0.1:8085:80}` (tanpa mengikat port `80`/`443` agar aman di belakang reverse proxy host).
+
+1. Salin template env produksi:
+   - Root `.env` (berisi variabel interpolasi Compose: `APP_HTTP_PORT`, `DB_*`, `REDIS_*`, `CACHE_STORE`, `SESSION_DRIVER`, `QUEUE_CONNECTION`)
+   - `backend/.env` dari `backend/.env.production.example` (set `APP_ENV=production`, `APP_DEBUG=false`, `DB_HOST=grosir-db`, `REDIS_HOST=grosir-valkey`, `SANCTUM_STATEFUL_DOMAINS`, password DB kuat, dan izin baca grup `www-data`)
+   - `frontend/.env` dari `frontend/.env.production.example`
+2. Jika server memakai reverse proxy berbasis Docker network (seperti `proxy-net`), aktifkan network eksternal `proxy-net` pada service `grosir-web` di `docker-compose.yml`.
+3. Build frontend SPA dan jalankan container:
+   ```bash
+   cd frontend && npm ci && npm run build
+   cd .. && docker compose up -d --build
+   ```
+4. Inisialisasi Laravel di dalam `grosir-app`:
+   ```bash
+   docker compose exec -T -u root grosir-app composer install --no-dev --optimize-autoloader --no-interaction
+   docker compose exec -T grosir-app php artisan key:generate --force   # jika APP_KEY masih kosong
+   docker compose exec -T grosir-app php artisan migrate --force
+   docker compose exec -T grosir-app php artisan db:seed --class=WholesaleSettingsSeeder --force
+   docker compose exec -T grosir-app php artisan db:seed --class=CmsSeeder --force
+   docker compose exec -T -u root grosir-app php artisan storage:link
+   docker compose exec -T grosir-app php artisan optimize
+   docker compose exec -T grosir-app php artisan filament:optimize
+   docker compose exec -T -u root grosir-app chown -R www-data:www-data storage bootstrap/cache
+   docker compose restart grosir-app grosir-worker grosir-web
+   ```
+   > **Catatan OPcache:** `docker/php/custom.ini` menggunakan `opcache.validate_timestamps = 0`. Setiap perubahan kode atau `backend/.env`, jalankan ulang `php artisan optimize` lalu restart `grosir-app`, `grosir-worker`, dan `grosir-web`.
+
+5. Buat akun admin awal (atau ganti password bawaan) dengan `php artisan make:filament-user` dan pastikan akun contoh `cms@radiantcode.web.id` dari `CmsSeeder` diamankan/diganti passwordnya di lingkungan produksi.
+
+---
+
+## Konfigurasi Environment
+
+Template lengkap tersedia di:
+- `backend/.env.example` & `backend/.env.production.example`
+- `frontend/.env.example` & `frontend/.env.production.example`
+
+### Variabel Penting Backend (`backend/.env`)
+| Variabel | Keterangan |
+|---|---|
+| `APP_URL`, `FRONTEND_URL`, `FRONTEND_URLS`, `SANCTUM_STATEFUL_DOMAINS` | Domain aplikasi dan whitelist Sanctum/CORS |
+| `DB_CONNECTION`, `DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | Koneksi MariaDB (`grosir-db` di Docker) |
+| `CACHE_STORE`, `SESSION_DRIVER`, `QUEUE_CONNECTION`, `REDIS_HOST` | Default produksi `redis` ke `grosir-valkey` |
+| `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` | Konfigurasi SMTP (gunakan `log` sementara bila belum ada kredensial SMTP) |
+| `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, `MIDTRANS_MERCHANT_ID`, `MIDTRANS_IS_PRODUCTION` | Kredensial Midtrans (`false` untuk sandbox/staging) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Login Google OAuth |
+| `SHIPPING_DRIVER`, `BITESHIP_API_KEY`, `BITESHIP_BASE_URL`, `RAJAONGKIR_API_KEY`, `RAJAONGKIR_BASE_URL` | Driver ongkir (`mock` \| `biteship` \| `rajaongkir`) |
+
+### Variabel Penting Frontend (`frontend/.env`)
+| Variabel | Keterangan |
+|---|---|
+| `VITE_API_URL` | Base URL API backend (misal `https://grosir.radiantcode.web.id/api`) |
+| `VITE_MIDTRANS_CLIENT_KEY` | Client key Midtrans untuk Snap JS SDK |
+| `VITE_MIDTRANS_IS_PRODUCTION` | `false` untuk URL Snap sandbox, `true` untuk produksi |
+
+*(Setelah mengubah variabel `VITE_*`, jalankan ulang `npm run build` di `frontend/`).*
+
+---
+
+## Integrasi Midtrans & Ongkir
+
+- **Midtrans**: `shared/utils/midtransSnap.js` otomatis memilih URL Snap sandbox vs production berdasarkan `VITE_MIDTRANS_IS_PRODUCTION` dan membaca `VITE_MIDTRANS_CLIENT_KEY`. Arahkan Payment Notification URL di dashboard Midtrans ke:
+  ```text
+  https://grosir.radiantcode.web.id/api/payments/notification
+  ```
+- **Ongkir Ekspedisi/Kargo**: default `SHIPPING_DRIVER=mock` mengembalikan estimasi JNE REG, J&T EZ, JNE JTR, Indah Cargo, dan Sentral Cargo berbasis berat volumetrik. Isi API key `BITESHIP_API_KEY` atau `RAJAONGKIR_API_KEY` lalu ubah `SHIPPING_DRIVER` saat siap live.
+
+---
+
+## Pengujian & Validasi
+
+### Backend (PHPUnit)
+```bash
+cd backend
+php artisan test --filter="WholesalePricingTest|ShippingAndInvoiceTest"
+```
+> Untuk menjalankan test tanpa MariaDB lokal, gunakan `DB_CONNECTION=sqlite DB_DATABASE=:memory:`.
+
+### Frontend (Lint & Build)
+```bash
+cd frontend
+npm run lint
+npm run build
 ```
 
 ---
 
-## License
+## Catatan Penting & Lisensi
 
-This project is open-source software licensed under the [MIT License](https://opensource.org/licenses/MIT).
+- **Seeders Produksi**: Jangan menjalankan `DatabaseSeeder` langsung di produksi untuk toko mainan karena masih berisi data dummy elektronik dan bug kunci kategori `elektronik-gadget`. Gunakan `WholesaleSettingsSeeder` dan `CmsSeeder` secara terpisah.
+- **Migrasi Lama**: Migrasi `2026_09_27_200001_add_content_editor_role_to_users.php` memakai sintaks MySQL/MariaDB (`MODIFY COLUMN ENUM`).
+- **Lisensi**: Proyek ini dirilis di bawah lisensi [MIT](https://opensource.org/licenses/MIT).

@@ -21,11 +21,11 @@ class ReviewResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedStar;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Pengguna & Ulasan';
+    protected static string|UnitEnum|null $navigationGroup = 'Toko & Pengaturan';
 
     protected static ?string $navigationLabel = 'Ulasan Produk';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 6;
 
     public static function form(Schema $schema): Schema
     {

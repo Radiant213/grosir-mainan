@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Products\Tables;
 
+use App\Models\Product;
 use App\Services\ProductImportService;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -21,48 +22,82 @@ class ProductsTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn ($query) => $query->with(['category', 'primaryImage', 'images']))
+            ->modifyQueryUsing(fn ($query) => $query->with(['category', 'primaryImage', 'images', 'priceTiers']))
             ->columns([
                 ImageColumn::make('thumbnail_url')
                     ->label('Foto')
-                    ->circular()
-                    ->defaultImageUrl('https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=150&q=80'),
+                    ->square()
+                    ->imageSize(48)
+                    ->extraImgAttributes(['class' => 'rounded-lg object-cover border border-slate-200'])
+                    ->defaultImageUrl('https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?auto=format&fit=crop&w=150&q=80'),
 
                 TextColumn::make('name')
-                    ->searchable()
+                    ->searchable(['name', 'sku'])
                     ->sortable()
                     ->weight('bold')
-                    ->description(fn ($record) => $record->sku ? 'SKU: ' . $record->sku : null)
-                    ->label('Nama Produk'),
-
-                TextColumn::make('category.name')
-                    ->badge()
-                    ->color('info')
-                    ->sortable()
-                    ->label('Kategori'),
+                    ->wrap()
+                    ->description(function (Product $record): string {
+                        $parts = [];
+                        $parts[] = 'SKU: ' . ($record->sku ?: '-');
+                        if ($record->category?->name) {
+                            $parts[] = $record->category->name;
+                        }
+                        return implode(' • ', $parts);
+                    })
+                    ->label('Nama & SKU'),
 
                 TextColumn::make('price')
-                    ->money('IDR')
                     ->sortable()
-                    ->label('Harga Normal'),
+                    ->label('Harga')
+                    ->formatStateUsing(function ($state, Product $record): string {
+                        $tiers = $record->priceTiers->whereNull('variant_id');
+                        if ($tiers->isNotEmpty()) {
+                            $minTier = (float) $tiers->min('price');
+                            return 'Mulai Rp ' . number_format($minTier, 0, ',', '.');
+                        }
+                        return 'Rp ' . number_format((float) $record->effective_price, 0, ',', '.');
+                    })
+                    ->description(function (Product $record): ?string {
+                        $tiers = $record->priceTiers->whereNull('variant_id');
+                        if ($tiers->isNotEmpty()) {
+                            return 'Normal: Rp ' . number_format((float) $record->effective_price, 0, ',', '.') . ' (' . $tiers->count() . ' tier)';
+                        }
+                        return $record->sale_price ? 'Normal: Rp ' . number_format((float) $record->price, 0, ',', '.') : null;
+                    })
+                    ->weight('semibold'),
 
-                TextColumn::make('sale_price')
-                    ->money('IDR')
-                    ->placeholder('-')
+                TextColumn::make('stock')
+                    ->numeric()
                     ->sortable()
-                    ->label('Harga Promo'),
+                    ->badge()
+                    ->suffix(' pcs')
+                    ->color(fn (int $state): string => match (true) {
+                        $state <= 0 => 'danger',
+                        $state <= 10 => 'warning',
+                        default => 'success',
+                    })
+                    ->label('Stok'),
+
+                TextColumn::make('is_sni')
+                    ->badge()
+                    ->color(fn (bool $state): string => $state ? 'success' : 'gray')
+                    ->formatStateUsing(fn (bool $state): string => $state ? 'SNI' : 'Non-SNI')
+                    ->label('SNI'),
+
+                ToggleColumn::make('is_active')
+                    ->label('Aktif')
+                    ->onColor('success'),
 
                 TextColumn::make('moq')
                     ->numeric()
-                    ->sortable()
                     ->suffix(' pcs')
-                    ->toggleable()
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->label('MOQ'),
 
                 TextColumn::make('pcs_per_carton')
                     ->numeric()
                     ->placeholder('-')
-                    ->suffix(' pcs')
+                    ->suffix(' pcs/dus')
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->label('Isi/Karton'),
 
@@ -71,49 +106,23 @@ class ProductsTable
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->label('Usia'),
 
-                ToggleColumn::make('is_sni')
-                    ->label('SNI')
-                    ->onColor('success')
-                    ->toggleable(),
-
-                TextColumn::make('stock')
-                    ->numeric()
-                    ->sortable()
-                    ->badge()
-                    ->color(fn (int $state): string => match (true) {
-                        $state === 0 => 'danger',
-                        $state < 10 => 'warning',
-                        default => 'success',
-                    })
-                    ->label('Sisa Stok'),
-
-                ToggleColumn::make('is_active')
-                    ->label('Aktif')
-                    ->onColor('success'),
-
                 ToggleColumn::make('is_featured')
                     ->label('Unggulan')
-                    ->onColor('success'),
-
-                TextColumn::make('avg_rating')
-                    ->numeric(decimalPlaces: 1)
-                    ->label('Rating')
-                    ->sortable(),
+                    ->onColor('warning')
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('total_sold')
                     ->numeric()
                     ->label('Terjual')
-                    ->sortable(),
-
-                TextColumn::make('created_at')
-                    ->dateTime('d M Y')
-                    ->toggleable(isToggledHiddenByDefault: true)
-                    ->label('Dibuat'),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('category_id')
                     ->relationship('category', 'name')
-                    ->label('Kategori'),
+                    ->label('Kategori Mainan'),
+                TernaryFilter::make('is_sni')
+                    ->label('Sertifikasi SNI'),
                 TernaryFilter::make('is_active')
                     ->label('Status Aktif'),
                 TernaryFilter::make('is_featured')
@@ -121,7 +130,7 @@ class ProductsTable
             ])
             ->headerActions([
                 Action::make('download_template')
-                    ->label('Format Excel (.xlsx)')
+                    ->label('Template Excel (.xlsx)')
                     ->icon('heroicon-m-arrow-down-tray')
                     ->color('gray')
                     ->action(fn (ProductImportService $service) => $service->downloadTemplate()),
@@ -129,9 +138,9 @@ class ProductsTable
                 Action::make('import_products')
                     ->label('Import Excel / CSV')
                     ->icon('heroicon-m-arrow-up-tray')
-                    ->color('success')
+                    ->color('primary')
                     ->modalHeading('Import Data Produk (.xlsx / .csv)')
-                    ->modalDescription('Unggah file Excel (.xlsx) atau CSV sesuai format template. Produk dengan SKU yang sama akan otomatis diperbarui (Upsert).')
+                    ->modalDescription('Unggah file Excel (.xlsx) atau CSV sesuai format template. Produk dengan SKU yang sama otomatis diperbarui.')
                     ->form([
                         FileUpload::make('file')
                             ->label('Pilih File Excel (.xlsx) atau CSV')
@@ -171,7 +180,7 @@ class ProductsTable
                     }),
             ])
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()->label('Ubah'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

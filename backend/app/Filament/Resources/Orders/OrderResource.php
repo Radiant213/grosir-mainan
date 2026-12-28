@@ -29,13 +29,14 @@ class OrderResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $count = static::getModel()::where('status', 'pending')->count();
+        $count = static::getModel()::whereIn('status', ['awaiting_shipping_quote', 'paid'])->count();
         return $count > 0 ? (string) $count : null;
     }
 
     public static function getNavigationBadgeColor(): string | array | null
     {
-        return 'warning';
+        $hasCargoQueue = static::getModel()::where('status', 'awaiting_shipping_quote')->exists();
+        return $hasCargoQueue ? 'warning' : 'primary';
     }
 
     public static function form(Schema $schema): Schema

@@ -21,7 +21,7 @@ class CategoryResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTag;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Katalog Produk';
+    protected static string|UnitEnum|null $navigationGroup = 'Katalog Mainan';
 
     protected static ?string $navigationLabel = 'Kategori Produk';
 

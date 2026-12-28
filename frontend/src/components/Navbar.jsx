@@ -7,7 +7,6 @@ import {
   LogOut,
   Menu,
   X,
-  Package,
   LayoutDashboard,
   ArrowRight,
   Truck,
@@ -48,7 +47,7 @@ const Navbar = () => {
     userRole === 'super_admin' ||
     userEmail.startsWith('admin@');
 
-  const brandName = settings?.site_name || 'GrosirMainan';
+  const brandName = settings?.site_name || 'Toko Grosir Mainan';
   const showAnnouncement =
     settings?.announcement_active !== '0' && settings?.announcement_active !== false;
 
@@ -163,7 +162,9 @@ const Navbar = () => {
               </span>
             </div>
             <span className="hidden sm:inline text-slate-200 text-[12px]">
-              {settings?.site_tagline || 'Kirim ke Seluruh Indonesia • Invoice PDF Otomatis'}
+              {settings?.announcement_right_text ||
+                settings?.site_tagline ||
+                'Portal Grosir B2B • Invoice Resmi PDF'}
             </span>
           </div>
         </div>
@@ -178,18 +179,29 @@ const Navbar = () => {
               <img
                 src={settings.site_logo}
                 alt={brandName}
-                className="h-9 w-auto object-contain"
+                className="h-8 w-auto object-contain shrink-0"
               />
             ) : (
-              <div className="w-9 h-9 rounded-lg bg-cobalt-blue text-white flex items-center justify-center shrink-0">
-                <Package size={20} />
-              </div>
+              <svg
+                width="34"
+                height="34"
+                viewBox="0 0 36 36"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                className="w-8 h-8 sm:w-[34px] sm:h-[34px] shrink-0"
+                aria-hidden="true"
+              >
+                <rect width="36" height="36" rx="10" fill="#1D4ED8" />
+                <path d="M18 7.5L27 12.6V22.9L18 28L9 22.9V12.6L18 7.5Z" fill="#DBEAFE" fillOpacity="0.24" stroke="#FFFFFF" strokeWidth="1.9" strokeLinejoin="round" />
+                <path d="M9.5 12.9L18 17.8L26.5 12.9M18 17.8V27.6" stroke="#FFFFFF" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+                <circle cx="26.5" cy="10.2" r="3.2" fill="#F59E0B" />
+              </svg>
             )}
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-lg font-bold text-deep-navy tracking-tight">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="text-[14px] sm:text-[16px] lg:text-[17px] font-extrabold text-deep-navy tracking-tight whitespace-nowrap">
                 {brandName}
               </span>
-              <span className="hidden sm:inline text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-cobalt-soft text-cobalt-dark">
+              <span className="hidden lg:inline-flex items-center text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200/80 whitespace-nowrap">
                 B2B
               </span>
             </div>

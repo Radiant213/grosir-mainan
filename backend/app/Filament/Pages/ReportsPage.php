@@ -17,15 +17,15 @@ class ReportsPage extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-document-chart-bar';
 
-    protected static ?string $navigationLabel = 'Pusat Laporan';
+    protected static string|UnitEnum|null $navigationGroup = 'Penjualan & Transaksi';
 
-    protected static ?string $title = 'Pusat Laporan & Ekspor Data';
+    protected static ?string $navigationLabel = 'Laporan & Ekspor';
+
+    protected static ?string $title = 'Laporan & Ekspor Data';
 
     protected static ?string $slug = 'reports';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Laporan & Analisis';
-
-    protected static ?int $navigationSort = 1;
+    protected static ?int $navigationSort = 2;
 
     protected string $view = 'filament.pages.reports-page';
 

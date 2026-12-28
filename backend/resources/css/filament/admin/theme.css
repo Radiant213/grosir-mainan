@@ -1,0 +1,208 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+
+:root {
+    --tgm-cobalt: #1d4ed8;
+    --tgm-cobalt-dark: #1e40af;
+    --tgm-cobalt-soft: #eff6ff;
+    --tgm-cobalt-border: #bfdbfe;
+    --tgm-amber: #d97706;
+    --tgm-amber-soft: #fffbeb;
+    --tgm-canvas: #f8fafc;
+    --tgm-surface: #ffffff;
+    --tgm-border: #e2e8f0;
+    --tgm-text: #0f172a;
+    --tgm-muted: #64748b;
+}
+
+.dark {
+    --tgm-canvas: #0b1120;
+    --tgm-surface: #0f172a;
+    --tgm-border: #1e293b;
+    --tgm-text: #f1f5f9;
+    --tgm-muted: #94a3b8;
+    --tgm-cobalt-soft: rgba(29, 78, 216, 0.18);
+    --tgm-cobalt-border: rgba(59, 130, 246, 0.35);
+}
+
+/* Typography & tabular numbers */
+body,
+.fi-body,
+.fi-sidebar,
+.fi-topbar,
+.fi-main {
+    font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+.fi-wi-stats-overview-stat-value,
+.fi-ta-text-item,
+.fi-badge,
+input[type='number'] {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Canvas background */
+.fi-layout,
+.fi-main {
+    background-color: var(--tgm-canvas);
+}
+
+/* Topbar */
+.fi-topbar {
+    background-color: var(--tgm-surface);
+    border-bottom: 1px solid var(--tgm-border);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+/* Modern light sidebar */
+.fi-sidebar {
+    background-color: var(--tgm-surface);
+    border-right: 1px solid var(--tgm-border);
+}
+
+.fi-sidebar-header {
+    background-color: var(--tgm-surface);
+    border-bottom: 1px solid var(--tgm-border);
+    padding-inline: 1rem;
+}
+
+.fi-sidebar-nav {
+    padding-inline: 0.75rem;
+    padding-block: 1rem;
+    gap: 1.125rem;
+}
+
+.fi-sidebar-group-label {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--tgm-muted);
+    padding-inline: 0.5rem;
+}
+
+.fi-sidebar-item-btn {
+    border-radius: 10px;
+    padding: 0.5625rem 0.75rem;
+    transition: background-color 0.16s ease, color 0.16s ease;
+    position: relative;
+}
+
+.fi-sidebar-item-btn:hover {
+    background-color: #f1f5f9;
+}
+
+.dark .fi-sidebar-item-btn:hover {
+    background-color: #1e293b;
+}
+
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    background-color: var(--tgm-cobalt-soft);
+    color: var(--tgm-cobalt);
+    font-weight: 600;
+}
+
+.dark .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    color: #93c5fd;
+}
+
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 18%;
+    bottom: 18%;
+    width: 3.5px;
+    border-radius: 0 4px 4px 0;
+    background-color: var(--tgm-cobalt);
+}
+
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-icon,
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-label {
+    color: var(--tgm-cobalt);
+}
+
+.dark .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-icon,
+.dark .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-label {
+    color: #93c5fd;
+}
+
+/* Collapse behavior for brand logo bar */
+.fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-item.fi-active > .fi-sidebar-item-btn::before {
+    display: none;
+}
+
+/* Cards, sections, tables */
+.fi-section,
+.fi-ta-ctn,
+.fi-wi-chart,
+.fi-wi-table .fi-ta-ctn,
+.tgm-card {
+    border-radius: 12px;
+    border: 1px solid var(--tgm-border);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    background-color: var(--tgm-surface);
+}
+
+.fi-wi-stats-overview-stat {
+    border-radius: 12px;
+    border: 1px solid var(--tgm-border);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    background-color: var(--tgm-surface);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.fi-wi-stats-overview-stat:hover {
+    border-color: var(--tgm-cobalt-border);
+    box-shadow: 0 4px 14px -4px rgba(29, 78, 216, 0.14);
+    transform: translateY(-1px);
+}
+
+.fi-ta-header-cell {
+    background-color: #f8fafc;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--tgm-border);
+}
+
+.dark .fi-ta-header-cell {
+    background-color: #111c33;
+    color: #94a3b8;
+}
+
+.fi-ta-record:hover {
+    background-color: #f8fafc;
+}
+
+.dark .fi-ta-record:hover {
+    background-color: #162238;
+}
+
+/* Tabs clarity */
+.fi-tabs {
+    border-radius: 12px;
+    border: 1px solid var(--tgm-border);
+    background-color: var(--tgm-surface);
+    padding: 0.25rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.fi-tabs-item {
+    border-radius: 8px;
+}
+
+.fi-tabs-item-active {
+    background-color: var(--tgm-cobalt-soft);
+    color: var(--tgm-cobalt);
+}
+
+/* Compact buttons */
+.fi-btn {
+    border-radius: 10px;
+}

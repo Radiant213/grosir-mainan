@@ -117,9 +117,9 @@ const LoginPage = () => {
             </button>
             <button
               type="button"
-              onClick={() => fillDemoAccount('admin@radiantcode.web.id', 'password')}
+              onClick={() => fillDemoAccount('admin@tokogrosirmainan.com', 'password')}
               className="px-2 py-2 bg-slate-900 text-white border border-slate-900 hover:bg-slate-800 rounded-xl text-[11px] font-bold text-center transition-colors shadow-2xs cursor-pointer truncate"
-              title="Admin: admin@radiantcode.web.id / password"
+              title="Demo Admin: admin@tokogrosirmainan.com"
             >
               Admin
             </button>

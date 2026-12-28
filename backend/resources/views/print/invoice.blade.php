@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Invoice #{{ $order->order_number }} - RadiantCode Store</title>
+    <title>Invoice #{{ $order->order_number }} - Toko Grosir Mainan</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -245,11 +245,19 @@
     </div>
 
     <div class="invoice-card">
+        @php
+            $printStoreName = \Illuminate\Support\Facades\Schema::hasTable('cms_settings')
+                ? (\App\Models\Cms\CmsSetting::where('key', 'site_name')->value('value') ?: 'Toko Grosir Mainan')
+                : 'Toko Grosir Mainan';
+            $printStoreTagline = \Illuminate\Support\Facades\Schema::hasTable('cms_settings')
+                ? (\App\Models\Cms\CmsSetting::where('key', 'site_tagline')->value('value') ?: 'Pusat Grosir & Distributor Mainan Anak Ber-SNI')
+                : 'Pusat Grosir & Distributor Mainan Anak Ber-SNI';
+        @endphp
         <!-- Top Header -->
         <div class="top-row">
             <div>
-                <div class="brand-logo">RADIANT<span>CODE</span></div>
-                <div class="brand-sub">Platform E-Commerce Modern • demo1-ecommerce.radiantcode.web.id</div>
+                <div class="brand-logo">{{ strtoupper($printStoreName) }}</div>
+                <div class="brand-sub">{{ $printStoreTagline }}</div>
             </div>
             <div class="invoice-badge">
                 <div class="invoice-title">INVOICE & SURAT JALAN</div>
@@ -350,7 +358,7 @@
 
         <!-- Footer Note -->
         <div class="footer-note">
-            <div>Dokumen ini dicetak otomatis oleh sistem RadiantCode E-Commerce.</div>
+            <div>Dokumen ini dicetak otomatis oleh sistem {{ $printStoreName }}.</div>
             <div>Waktu Cetak: {{ now()->translatedFormat('d M Y, H:i') }} WIB</div>
         </div>
     </div>

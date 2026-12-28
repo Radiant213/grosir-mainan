@@ -10,7 +10,7 @@
         .title { font-size: 16px; font-weight: bold; color: #0f172a; margin: 0; }
         .sub { font-size: 8.5px; color: #475569; margin-top: 2px; }
         table { width: 100%; border-collapse: collapse; }
-        th { background: #0f172a; color: #fff; font-size: 8px; text-transform: uppercase; padding: 6px; text-align: left; border: 1px solid #0f172a; }
+        th { background: #1d4ed8; color: #fff; font-size: 8px; text-transform: uppercase; padding: 6px; text-align: left; border: 1px solid #1d4ed8; }
         td { padding: 5px 6px; border: 1px solid #cbd5e1; vertical-align: top; }
         tr:nth-child(even) td { background: #f8fafc; }
         .right { text-align: right; }

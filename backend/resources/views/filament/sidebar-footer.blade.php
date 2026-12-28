@@ -1,31 +1,38 @@
 @php
     $frontendUrl = config('app.frontend_url', '/');
 @endphp
-<div style="border-top: 1px solid rgba(148, 163, 184, 0.15); margin-top: auto; padding: 12px 14px 16px;">
-    {{-- Expanded Mode: Unified Card Container --}}
-    <div x-show="$store.sidebar.isOpen" style="background: rgba(148, 163, 184, 0.08); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 12px; padding: 6px; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);">
-        {{-- Kembali ke Toko --}}
-        <a href="{{ $frontendUrl }}" target="_self" 
-           style="display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 8px; font-size: 0.78rem; font-weight: 600; text-decoration: none; color: inherit; transition: all 0.15s ease;"
-           onmouseover="this.style.background='rgba(15, 23, 42, 0.12)'; this.style.color='#0f172a';"
-           onmouseout="this.style.background='transparent'; this.style.color='inherit';">
-            <span style="display: flex; align-items: center; gap: 9px;">
-                <span style="display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 7px; background: rgba(15, 23, 42, 0.15); color: #0f172a; flex-shrink: 0;">
-                    <svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
-                    </svg>
-                </span>
-                <span>Kembali ke Toko</span>
+<div style="border-top: 1px solid var(--tgm-border, #e2e8f0); margin-top: auto; padding: 12px;">
+    {{-- Expanded Mode --}}
+    <div x-show="$store.sidebar.isOpen">
+        <a
+            href="{{ $frontendUrl }}"
+            target="_blank"
+            rel="noopener noreferrer"
+            style="display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; border-radius: 10px; font-size: 0.8125rem; font-weight: 600; text-decoration: none; color: #1D4ED8; background: #EFF6FF; border: 1px solid #BFDBFE; transition: all 0.15s ease;"
+            onmouseover="this.style.background='#DBEAFE';"
+            onmouseout="this.style.background='#EFF6FF';"
+        >
+            <span style="display: flex; align-items: center; gap: 8px; white-space: nowrap;">
+                <svg style="width: 15px; height: 15px; flex-shrink: 0;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9.75L12 3l9 6.75V20a1 1 0 01-1 1h-5.25v-6.75h-5.5V21H4a1 1 0 01-1-1V9.75z"/>
+                </svg>
+                <span>Lihat Toko</span>
             </span>
-            <span style="font-size: 0.75rem; opacity: 0.5;">←</span>
+            <span style="font-size: 0.85rem; line-height: 1;">↗</span>
         </a>
     </div>
 
     {{-- Collapsed Mode --}}
-    <div x-show="! $store.sidebar.isOpen" style="padding: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;">
-        <a href="{{ $frontendUrl }}" target="_self" title="Kembali ke Toko" style="display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; background: rgba(15, 23, 42, 0.15); color: #0f172a; border-radius: 9px; text-decoration: none;">
-            <svg style="width: 18px; height: 18px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+    <div x-show="! $store.sidebar.isOpen" x-cloak style="display: flex; justify-content: center;">
+        <a
+            href="{{ $frontendUrl }}"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Lihat Toko ↗"
+            style="display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; color: #1D4ED8; background: #EFF6FF; border: 1px solid #BFDBFE; text-decoration: none;"
+        >
+            <svg style="width: 16px; height: 16px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/>
             </svg>
         </a>
     </div>

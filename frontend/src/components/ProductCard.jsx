@@ -24,9 +24,9 @@ const ProductCard = ({ product }) => {
   const isLocked = Boolean(product.wholesale_price_locked);
   const tiers = getProductTiers(product, null);
   const hasWholesaleTiers = !isLocked && tiers.length > 0;
-  const startingPrice = hasWholesaleTiers
-    ? getLowestTierPrice(product)
-    : Number(product.effective_price ?? product.sale_price ?? product.price ?? 0);
+  const basePrice = Number(product.effective_price ?? product.sale_price ?? product.price ?? 0);
+  const startingPrice = hasWholesaleTiers ? getLowestTierPrice(product) : basePrice;
+  const showStrikethroughBase = hasWholesaleTiers && basePrice > startingPrice;
   const moq = Number(product.moq ?? 1);
   const stock = Number(product.stock ?? 0);
 
@@ -84,15 +84,24 @@ const ProductCard = ({ product }) => {
             loading="lazy"
           />
 
-          {/* Top Left Badges: SNI */}
-          <div className="absolute top-2.5 left-2.5 flex flex-col gap-1 z-10">
+          {/* Top Left Badge: SNI */}
+          <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1 z-10">
             {product.is_sni && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sni-surface text-sni-text text-[11px] font-bold tracking-wide">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sni-surface text-sni-text text-[11px] font-bold tracking-wide shadow-xs">
                 <ShieldCheck size={12} />
                 SNI
               </span>
             )}
           </div>
+
+          {/* Bottom Left Badge: Age Range */}
+          {product.age_range && (
+            <div className="absolute bottom-2.5 left-2.5 z-10">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-deep-navy/80 text-white text-[11px] font-semibold backdrop-blur-[2px]">
+                Usia {product.age_range}
+              </span>
+            </div>
+          )}
 
           {/* Top Right: Wholesale / Lock badge + Wishlist */}
           <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5 z-10">
@@ -121,14 +130,14 @@ const ProductCard = ({ product }) => {
           </div>
         </Link>
 
-        {/* SKU & Age Range */}
+        {/* SKU */}
         <div className="flex items-center justify-between gap-2 text-xs">
           <span className="font-mono font-medium text-on-surface-variant truncate">
             {product.sku || '-'}
           </span>
-          {product.age_range && (
-            <span className="text-on-surface-variant font-semibold shrink-0 px-1.5 py-0.5 rounded-md bg-surface-container">
-              {product.age_range}
+          {product.category?.name && (
+            <span className="text-[11px] text-outline font-medium truncate max-w-[55%]">
+              {product.category.name}
             </span>
           )}
         </div>
@@ -160,10 +169,18 @@ const ProductCard = ({ product }) => {
         <div className="flex items-baseline justify-between gap-2 tabular-nums">
           <div>
             {hasWholesaleTiers ? (
-              <p className="text-[17px] font-bold text-cobalt-blue leading-tight">
-                Mulai {formatCurrency(startingPrice)}
-                <span className="text-xs font-medium text-on-surface-variant">/pcs</span>
-              </p>
+              <div>
+                <p className="text-[17px] font-bold text-cobalt-blue leading-tight">
+                  Mulai {formatCurrency(startingPrice)}
+                  <span className="text-xs font-medium text-on-surface-variant">/pcs</span>
+                </p>
+                {showStrikethroughBase && (
+                  <p className="text-[11px] text-outline mt-0.5">
+                    Normal:{' '}
+                    <span className="line-through">{formatCurrency(basePrice)}/pcs</span>
+                  </p>
+                )}
+              </div>
             ) : (
               <div>
                 <p className="text-[17px] font-bold text-deep-navy leading-tight">

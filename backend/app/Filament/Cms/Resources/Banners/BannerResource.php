@@ -20,7 +20,7 @@ class BannerResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-photo';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Konten & Tampilan';
+    protected static string|UnitEnum|null $navigationGroup = 'Toko & Pengaturan';
 
     protected static ?string $navigationLabel = 'Banner & Slider';
 
@@ -28,7 +28,7 @@ class BannerResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Banner & Slider';
 
-    protected static ?int $navigationSort = 1;
+    protected static ?int $navigationSort = 3;
 
     public static function form(Schema $schema): Schema
     {
